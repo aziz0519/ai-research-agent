@@ -6,12 +6,14 @@
 * The Spring Boot entrypoint is `com.aziz0519.aiagent.AgentApplication`.
 * The main execution flow is `ResearchScheduler` or `POST /api/scrape/run` -> `ScrapingOrchestrator` -> `ScrapedPostRepository` -> `LlmAnalysisService` -> `TrendTopicRepository`.
 * Only `RedditScraper` is implemented. `HACKERNEWS` and `PRODUCTHUNT` exist in `Platform` and configuration but have no scraper beans.
+* The Angular 21 app lives in `src/app/`, bootstraps from `src/main.ts`, and keeps public assets in `public/`.
 
 ### Commands
 
 * Use the Maven wrapper because `mvn` is not on PATH. From `ai-research-agent/`, run `.\mvnw.cmd test`.
 * Run one test class with `.\mvnw.cmd -Dtest=LlmAnalysisServiceTest test`.
 * Tests use the `test` profile with H2. They need no Postgres server and no real OpenAI key.
+* Frontend checks are `npm test -- --watch=false` and `npm run build`.
 * There is no lint, formatter, typecheck, or codegen configuration yet. Do not invent lint commands.
 
 ### Configuration and environment
@@ -26,7 +28,7 @@
 
 * `/api/trends` and `/api/scrape` currently return JPA entities directly. DTOs, pagination, and filtering are planned for phase 3.
 * CORS allows only `http://localhost:4200` for `/api/**`.
-* There is no Angular source yet. `node_modules/` is local noise, not an app. Phase 4 should create a real Angular app at `:4200` and use that CORS origin.
+* The Angular 21 scaffold lives in `src/app/` and currently renders the CLI placeholder. Phase 4 should replace it with a real dashboard at `:4200` and use that CORS origin.
 
 ### Testing gotchas
 
@@ -39,7 +41,7 @@
 * Phase 1 is done: repair the OpenAI request contract and trend parsing.
 * Phase 2: add a Flyway baseline and Postgres integration tests.
 * Phase 3: add DTOs, pagination, and filtering.
-* Phase 4: add the Angular dashboard at `:4200`.
+* Phase 4: build the real Angular dashboard on the existing scaffold at `:4200`.
 * Phase 5: add history, citations, and reports.
 * History should aggregate existing `TrendTopic` rows by a normalized topic key.
 * Reports are structured and on-demand only. Do not add a second LLM call or PDF generation.
