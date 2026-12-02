@@ -510,13 +510,108 @@ git commit -m "test: cover repositories against postgres"
 
 ---
 
-### Task 4: Document the new workflow
+### Task 4: Fix production Reddit property binding and test scheduling
+
+**Files:**
+- Modify: `src/main/resources/application.yml`
+- Modify: `src/test/resources/application-test.properties`
+- Modify: `src/test/resources/application-postgres-test.properties`
+- Test: `src/test/java/com/aziz0519/aiagent/integration/PostgresContextIT.java`
+
+**Interfaces:**
+- Consumes: `RedditScraper`'s exact `@Value` names, `ResearchScheduler`'s `${scraping.cron}`, and `PostgresContextIT`.
+- Produces: production configuration that resolves without test-only placeholder overrides, and test profiles with scheduling disabled.
+
+- [ ] **Step 1: Remove the test-only overrides and prove the production keys fail**
+
+Delete these two lines from `src/test/resources/application-postgres-test.properties`:
+
+```properties
+scraping.reddit.subreddits=java,programming,technology
+scraping.reddit.postsPerSubreddit=5
+```
+
+Run: `.\mvnw.cmd "-Dit.test=PostgresContextIT" verify`
+
+Expected: FAIL with `PlaceholderResolutionException` for `scraping.reddit.subreddits` or `scraping.reddit.postsPerSubreddit`.
+This proves `application.yml` does not currently supply keys that `RedditScraper` can resolve.
+
+- [ ] **Step 2: Fix the production keys**
+
+In `src/main/resources/application.yml`, replace the Reddit block with:
+
+```yaml
+  reddit:
+    subreddits: technology,science,machinelearning
+    postsPerSubreddit: 25
+```
+
+`@Value` resolves exact property names.
+A YAML sequence only creates indexed keys, and `posts-per-subreddit` is kebab case, so neither matches `RedditScraper`.
+A comma-separated scalar converts to `List<String>`, and the camel-case key matches exactly.
+
+- [ ] **Step 3: Disable the research cycle in both test profiles and guard it with a test**
+
+Add this line to both `src/test/resources/application-test.properties` and `src/test/resources/application-postgres-test.properties`:
+
+```properties
+scraping.cron=-
+```
+
+Spring treats `-` as a disabled cron, so `ResearchScheduler` registers no scheduled task.
+This prevents a test run from scraping or calling the LLM at a cron boundary.
+
+Add this test to `PostgresContextIT`:
+
+```java
+@Autowired
+ScheduledTaskHolder scheduledTaskHolder;
+
+@Test
+void testProfileDisablesTheScheduler() {
+    assertThat(scheduledTaskHolder.getScheduledTasks()).isEmpty();
+}
+```
+
+Import `org.springframework.scheduling.config.ScheduledTaskHolder`.
+
+- [ ] **Step 4: Run the context test to verify the production keys resolve and scheduling is off**
+
+Run: `.\mvnw.cmd "-Dit.test=PostgresContextIT" verify`
+
+Expected: PASS with two tests.
+The Postgres profile inherits the Reddit values from `application.yml`, and the scheduler holds no tasks.
+
+- [ ] **Step 5: Verify the repository suite still passes**
+
+Run: `.\mvnw.cmd "-Dit.test=PostgresRepositoryIT" verify`
+
+Expected: PASS with 5 tests.
+
+- [ ] **Step 6: Verify the H2 suite still passes**
+
+Run: `.\mvnw.cmd test`
+
+Expected: PASS.
+The `test` profile still overrides the Reddit values with `java,programming,technology` and `5`.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/main/resources/application.yml src/test/resources/application-test.properties src/test/resources/application-postgres-test.properties src/test/java/com/aziz0519/aiagent/integration/PostgresContextIT.java
+git commit -m "fix: align reddit properties and disable test scheduling"
+```
+
+---
+
+### Task 5: Document the new workflow
 
 **Files:**
 - Modify: `AGENTS.md`
+- Modify: `docs/superpowers/specs/2026-12-01-phase-2-flyway-postgres-design.md`
 
 **Interfaces:**
-- Consumes: the commands and configuration from Tasks 1 to 3.
+- Consumes: the commands and configuration from Tasks 1 to 4.
 - Produces: no code interfaces.
 
 - [ ] **Step 1: Update the commands and configuration sections**
@@ -526,10 +621,18 @@ In `AGENTS.md`:
 - Add `.\mvnw.cmd verify` as the command that runs the Postgres integration tests and requires Docker.
 - Keep `.\mvnw.cmd test` documented as the fast H2-only suite.
 - Replace the `ddl-auto: update` sentence with: Flyway owns the schema, production uses `ddl-auto: validate`, and the baseline lives at `src/main/resources/db/migration`.
+- Note that `application.yml` supplies `postsPerSubreddit` in camel case and `subreddits` as a comma-separated scalar, matching `RedditScraper`'s `@Value` names.
 - Add a testing gotcha that Postgres `*IT` classes use Testcontainers 2.0.5 with `postgres:17-alpine` and never need a manually started Postgres server.
+- Add a testing gotcha that both test profiles set `scraping.cron=-` so `ResearchScheduler` never fires during a test run.
 - Mark Phase 2 as done and leave Phases 3 to 5 unchanged.
 
-- [ ] **Step 2: Verify both test paths**
+- [ ] **Step 2: Reflow multi-sentence lines in the design doc**
+
+In `docs/superpowers/specs/2026-12-01-phase-2-flyway-postgres-design.md`, split each line that holds more than one sentence so every full sentence starts on its own physical line.
+The known offenders are line 25 and lines 129 to 131.
+Keep the list structure and wording unchanged.
+
+- [ ] **Step 3: Verify both test paths**
 
 Run: `.\mvnw.cmd test`
 
@@ -539,9 +642,9 @@ Run: `.\mvnw.cmd verify`
 
 Expected: PASS with the Postgres integration tests and Docker running.
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
-git add AGENTS.md
+git add AGENTS.md docs/superpowers/specs/2026-12-01-phase-2-flyway-postgres-design.md
 git commit -m "docs: document flyway and postgres integration tests"
 ```

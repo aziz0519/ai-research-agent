@@ -22,7 +22,8 @@ Phase 2 replaces that with a versioned baseline and a Postgres integration suite
 
 - No new tables, columns, or indexes beyond what the entities already produce.
 - No data migration or cleanup of existing rows.
-- No DTOs, pagination, or filtering. Those are phase 3.
+- No DTOs, pagination, or filtering.
+  Those are phase 3.
 - No CI pipeline changes beyond documenting the new command.
 
 ## Constraints
@@ -126,6 +127,9 @@ Update `AGENTS.md` and any relevant README section:
 
 ## Risks
 
-- Testcontainers 2.0 changed artifact names and packages compared with 1.x. Compile errors will reveal any mismatch immediately.
-- Hibernate 7 DDL details, such as identity syntax and enum check constraints, may differ from older expectations. Generating the baseline from Hibernate itself removes the guesswork.
-- Baseline adoption is easy to get subtly wrong. The dedicated adoption test is the guard.
+- Testcontainers 2.0 changed artifact names and packages compared with 1.x.
+  Compile errors will reveal any mismatch immediately.
+- Hibernate 7 DDL details, such as identity syntax and enum check constraints, may differ from older expectations.
+  Generating the baseline from Hibernate itself removes the guesswork.
+- Baseline adoption is easy to get subtly wrong.
+  The dedicated adoption test is the guard.
