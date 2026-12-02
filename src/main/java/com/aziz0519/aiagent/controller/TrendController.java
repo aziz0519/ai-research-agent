@@ -1,6 +1,7 @@
 package com.aziz0519.aiagent.controller;
 
 import com.aziz0519.aiagent.dto.PageResponse;
+import com.aziz0519.aiagent.dto.TrendDetail;
 import com.aziz0519.aiagent.dto.TrendSummary;
 import com.aziz0519.aiagent.model.Platform;
 import com.aziz0519.aiagent.query.QueryParams;
@@ -8,6 +9,7 @@ import com.aziz0519.aiagent.query.Since;
 import com.aziz0519.aiagent.service.TrendService;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,5 +41,10 @@ public class TrendController {
         int sizeParam = QueryParams.size(size);
         Pageable pageable = QueryParams.trendPageable(pageParam, sizeParam, sort, direction);
         return trendService.searchTrends(platformParam, categoryParam, sinceParam, pageable);
+    }
+
+    @GetMapping("/{id}")
+    public TrendDetail getTrendDetail(@PathVariable long id) {
+        return trendService.getTrendDetail(id);
     }
 }

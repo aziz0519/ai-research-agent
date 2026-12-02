@@ -7,6 +7,7 @@ import com.aziz0519.aiagent.model.ScrapedPost;
 
 import com.aziz0519.aiagent.model.Platform;
 
+import java.util.Collection;
 import java.util.List;
 import java.time.LocalDateTime;
 
@@ -35,4 +36,6 @@ public interface ScrapedPostRepository extends JpaRepository<ScrapedPost, Long> 
     List<ScrapedPost> findByPlatformOrderByScrapedAtDesc(Platform platform);
 
     List<ScrapedPost> findTop200ByOrderByScrapedAtDesc();
+
+    List<ScrapedPost> findByExternalIdIn(Collection<String> externalIds);
 }

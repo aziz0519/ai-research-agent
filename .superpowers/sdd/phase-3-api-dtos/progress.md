@@ -19,3 +19,4 @@ No task contradicts the Global Constraints. The spec is the binding authority. P
 Task 1: complete (commits d06a210, review clean - 9 tests passed)
 Task 2: complete (commits 867aed6, review clean - all tests passed)
 Task 3: complete (review clean - 11 tests passed)
+Task 4: complete (review clean - all tests passed)

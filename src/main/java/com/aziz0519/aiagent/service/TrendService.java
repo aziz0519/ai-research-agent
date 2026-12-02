@@ -1,10 +1,14 @@
 package com.aziz0519.aiagent.service;
 
 import com.aziz0519.aiagent.dto.PageResponse;
+import com.aziz0519.aiagent.dto.RelatedPost;
 import com.aziz0519.aiagent.dto.StatsResponse;
+import com.aziz0519.aiagent.dto.TrendDetail;
 import com.aziz0519.aiagent.dto.TrendSummary;
+import com.aziz0519.aiagent.exception.ResourceNotFoundException;
 import com.aziz0519.aiagent.mapper.TrendMapper;
 import com.aziz0519.aiagent.model.Platform;
+import com.aziz0519.aiagent.model.ScrapedPost;
 import com.aziz0519.aiagent.model.TrendTopic;
 import com.aziz0519.aiagent.query.Since;
 import com.aziz0519.aiagent.repository.TrendTopicRepository;
@@ -17,9 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class TrendService {
@@ -70,6 +79,84 @@ public class TrendService {
             lastAnalysisAt,
             lastScrapedAtByPlatform
         );
+    }
+
+    @Transactional(readOnly = true)
+    public TrendDetail getTrendDetail(long id) {
+        TrendTopic topic = this.trendTopicRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Trend not found with id: " + id));
+
+        List<String> samplePostIds = parseSamplePostIds(topic.getSamplePostIds());
+        List<String> uniqueSamplePostIds = deduplicatePreservingOrder(samplePostIds);
+        List<RelatedPost> relatedPosts = Collections.emptyList();
+        List<String> unresolvedRelatedIds = Collections.emptyList();
+
+        if (!uniqueSamplePostIds.isEmpty()) {
+            List<ScrapedPost> posts = this.scrapedPostRepository.findByExternalIdIn(uniqueSamplePostIds);
+            Map<String, ScrapedPost> bestMatchByExternalId = resolveBestMatches(posts, topic.getPrimaryPlatform());
+            
+            relatedPosts = new ArrayList<>();
+            unresolvedRelatedIds = new ArrayList<>();
+            
+            for (String externalId : uniqueSamplePostIds) {
+                ScrapedPost matchedPost = bestMatchByExternalId.get(externalId);
+                if (matchedPost != null) {
+                    relatedPosts.add(TrendMapper.toRelatedPost(matchedPost));
+                } else {
+                    unresolvedRelatedIds.add(externalId);
+                }
+            }
+        }
+
+        return TrendMapper.toDetail(topic, relatedPosts, unresolvedRelatedIds);
+    }
+
+    private List<String> deduplicatePreservingOrder(List<String> ids) {
+        Set<String> seen = new HashSet<>();
+        List<String> result = new ArrayList<>();
+        for (String id : ids) {
+            if (seen.add(id)) {
+                result.add(id);
+            }
+        }
+        return result;
+    }
+
+    private List<String> parseSamplePostIds(String samplePostIds) {
+        if (samplePostIds == null || samplePostIds.isBlank()) {
+            return Collections.emptyList();
+        }
+        String[] parts = samplePostIds.split(",");
+        List<String> result = new ArrayList<>(parts.length);
+        for (String part : parts) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                result.add(trimmed);
+            }
+        }
+        return result;
+    }
+
+    private Map<String, ScrapedPost> resolveBestMatches(List<ScrapedPost> posts, Platform primaryPlatform) {
+        Map<String, ScrapedPost> bestByExternalId = new java.util.LinkedHashMap<>();
+        for (ScrapedPost post : posts) {
+            String externalId = post.getExternalId();
+            ScrapedPost currentBest = bestByExternalId.get(externalId);
+            if (currentBest == null) {
+                bestByExternalId.put(externalId, post);
+            } else {
+                boolean currentMatchesPrimary = primaryPlatform != null && primaryPlatform.equals(currentBest.getPlatform());
+                boolean newMatchesPrimary = primaryPlatform != null && primaryPlatform.equals(post.getPlatform());
+                if (newMatchesPrimary && !currentMatchesPrimary) {
+                    bestByExternalId.put(externalId, post);
+                } else if (newMatchesPrimary == currentMatchesPrimary) {
+                    if (post.getScrapedAt().isAfter(currentBest.getScrapedAt())) {
+                        bestByExternalId.put(externalId, post);
+                    }
+                }
+            }
+        }
+        return bestByExternalId;
     }
 
     // Keep the old methods for backward compatibility (but they're not used by the new controller)
