@@ -53,6 +53,7 @@ public class LlmAnalysisService {
         - Only include trends mentioned in 2+ posts OR with very high engagement score (score > 200)
         - Focus on EMERGING trends, not well-established topics
         - primaryPlatform = where the trend is the strongest
+        - relatedPostIds must only contain ids copied from the id= field of the posts above
     """;
 
     private final WebClient openAIWebClient;
@@ -132,8 +133,9 @@ public class LlmAnalysisService {
     private String buildPrompt(final List<ScrapedPost> posts) {
         final StringBuilder prompt = new StringBuilder("Here are latest posts from the tech communities: \n\n");
         for (final ScrapedPost post : posts) {
-            prompt.append(String.format("[%s] (score: %d, comments: %d) %s%n",
+            prompt.append(String.format("[%s id=%s] (score: %d, comments: %d) %s%n",
                 post.getPlatform(),
+                post.getExternalId(),
                 post.getScore(),
                 post.getCommentCount(),
                 post.getTitle()

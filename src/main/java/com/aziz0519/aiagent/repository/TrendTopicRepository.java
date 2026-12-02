@@ -18,8 +18,7 @@ public interface TrendTopicRepository extends JpaRepository<TrendTopic, Long> {
            SELECT t FROM TrendTopic t
            WHERE (:platform IS NULL OR t.primaryPlatform = :platform)
            AND (:category IS NULL OR t.category = :category)
-           AND (:since IS NULL OR t.detectedAt >= :since)
-           ORDER BY t.detectedAt DESC
+           AND (CAST(:since AS timestamp) IS NULL OR t.detectedAt >= :since)
            """)
     Page<TrendTopic> search(
         Platform platform,

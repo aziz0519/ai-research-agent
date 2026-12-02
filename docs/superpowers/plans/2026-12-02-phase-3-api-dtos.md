@@ -272,7 +272,7 @@ Add the records exactly as listed in Interfaces.
 Mappers are final utility classes with private constructors.
 `TrendMapper.signalPercent` returns `(int) Math.round(Math.max(0.0, Math.min(1.0, score)) * 100)`.
 `TrendMapper.toDetail` reads `topic.getAnalysis().getId()` and returns `null` when the analysis is null.
-`PostMapper.preview` returns `null` for null or blank content, the content unchanged when `length() <= 280`, and `content.substring(0, 280)` otherwise.
+`PostMapper.preview` returns `null` for null or blank content, the content unchanged when it has at most 280 Unicode code points, and the first 280 code points otherwise, using `offsetByCodePoints` to find the substring boundary.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -518,9 +518,9 @@ The `StatsController` method signature is `public StatsResponse getStats()`, wit
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `.\mvnw.cmd "-Dtest=TrendServiceTest,StatsControllerTest,PostgresRepositoryIT" test`
+Run: `.\mvnw.cmd "-Dtest=TrendServiceTest,StatsControllerTest" test`
 
-Expected: the two unit test classes pass; `PostgresRepositoryIT` is not selected by `-Dtest` and reports no tests run.
+Expected: both unit test classes pass. Run `PostgresRepositoryIT` through the `verify` lifecycle in Task 9.
 
 Then run: `.\mvnw.cmd test`
 
@@ -798,7 +798,7 @@ Expected: test compilation fails because `Since`, `QueryParams`, the repository 
 `trendSort` maps `trendScore`, `detectedAt`, and `mentionCount` case-insensitively, defaults null or blank to `TREND_SCORE`, and rejects anything else.
 `page` rejects values below `0`.
 `size` clamps to `1..100`.
-`trendPageable` builds `PageRequest.of(page, size, Sort.by(direction, trendSort.property()).and(Sort.by(DESC, "id")))`.
+`trendPageable` first normalizes its inputs with `int normalizedPage = page(page)` and `int normalizedSize = size(size)`, then builds `PageRequest.of(normalizedPage, normalizedSize, Sort.by(direction, trendSort.property()).and(Sort.by(DESC, "id")))`.
 
 Add `BadRequestException` with a single `String message` constructor.
 Add `GlobalExceptionHandler` with `@RestControllerAdvice`, handling `BadRequestException` and `MethodArgumentTypeMismatchException` with a `400` `ApiError`.
@@ -1692,6 +1692,8 @@ Expected: `BUILD SUCCESS`.
 
 ```bash
 git add src/test/java/com/aziz0519/aiagent/integration/PostgresRepositoryIT.java
+# Also stage any files changed in Step 3.
+git add -u -- src/main/java/com/aziz0519/aiagent/repository/
 git commit -m "test: cover paged and filtered repositories on Postgres"
 ```
 

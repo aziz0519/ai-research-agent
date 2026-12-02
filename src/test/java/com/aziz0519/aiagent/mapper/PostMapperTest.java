@@ -20,6 +20,13 @@ class PostMapperTest {
     }
 
     @Test
+    void previewKeepsSupplementaryCharacterAtTheBoundary() {
+        String boundary = "a".repeat(279) + "🚀";
+        assertThat(PostMapper.preview(boundary)).isEqualTo(boundary);
+        assertThat(PostMapper.preview(boundary + "b")).isEqualTo(boundary);
+    }
+
+    @Test
     void previewIsNullForNullOrBlankContent() {
         assertThat(PostMapper.preview(null)).isNull();
         assertThat(PostMapper.preview("   ")).isNull();

@@ -31,9 +31,9 @@ public final class PostMapper {
         if (content == null || content.isBlank()) {
             return null;
         }
-        if (content.length() <= 280) {
+        if (content.codePointCount(0, content.length()) <= 280) {
             return content;
         }
-        return content.substring(0, 280);
+        return content.substring(0, content.offsetByCodePoints(0, 280));
     }
 }

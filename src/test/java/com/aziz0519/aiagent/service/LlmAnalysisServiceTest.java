@@ -113,6 +113,10 @@ class LlmAnalysisServiceTest {
         assertThat(body).contains("\"role\":\"system\"");
         assertThat(body).contains("\"role\":\"user\"");
         assertThat(body).doesNotContain("\"system\":");
+        assertThat(body).contains(
+            "[REDDIT id=abc123] (score: 150, comments: 20) Agentic RAG post",
+            "[REDDIT id=def456] (score: 90, comments: 5) Another RAG post",
+            "relatedPostIds must only contain ids copied from the id= field of the posts above");
     }
 
     @Test

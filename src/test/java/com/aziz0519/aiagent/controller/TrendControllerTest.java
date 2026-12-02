@@ -122,10 +122,10 @@ class TrendControllerTest {
 
     @Test
     void invalidPlatformReturnsNamedBadRequest() throws Exception {
-        mockMvc.perform(get("/api/trends").param("platform", "foo"))
+        mockMvc.perform(get("/api/trends").param("platform", "foo%"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.status").value(400))
-            .andExpect(jsonPath("$.message").value("Invalid value 'foo' for parameter 'platform'"))
+            .andExpect(jsonPath("$.message").value("Invalid value 'foo%' for parameter 'platform'"))
             .andExpect(jsonPath("$.path").value("/api/trends"));
     }
 
