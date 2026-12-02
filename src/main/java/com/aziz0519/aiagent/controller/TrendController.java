@@ -1,58 +1,43 @@
 package com.aziz0519.aiagent.controller;
 
-import org.springframework.http.ResponseEntity;
+import com.aziz0519.aiagent.dto.PageResponse;
+import com.aziz0519.aiagent.dto.TrendSummary;
+import com.aziz0519.aiagent.model.Platform;
+import com.aziz0519.aiagent.query.QueryParams;
+import com.aziz0519.aiagent.query.Since;
+import com.aziz0519.aiagent.service.TrendService;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.aziz0519.aiagent.service.TrendService;
-
-import lombok.RequiredArgsConstructor;
-
-import java.util.List;
-import java.util.Map;
-
-import org.springframework.web.bind.annotation.PathVariable;
-
-import com.aziz0519.aiagent.model.TrendTopic;
-
 
 @RestController
 @RequestMapping("/api/trends")
-@RequiredArgsConstructor
 public class TrendController {
 
     private final TrendService trendService;
 
+    public TrendController(TrendService trendService) {
+        this.trendService = trendService;
+    }
+
     @GetMapping
-    public ResponseEntity<List<TrendTopic>> getTopTrends() {
-        return ResponseEntity.ok(this.trendService.getTopTrends());
-    }
-
-    @GetMapping("/latest")
-    public ResponseEntity<List<TrendTopic>> getLatestTrends() {
-        return ResponseEntity.ok(this.trendService.getLatestTrends());
-
-    }
-
-    @GetMapping("/category/{category}")
-    public ResponseEntity<List<TrendTopic>> getTrendsbyCategory(
-        @PathVariable
-        final String category
+    public PageResponse<TrendSummary> listTrends(
+        @RequestParam(name = "page", defaultValue = "0") String page,
+        @RequestParam(name = "size", defaultValue = "20") String size,
+        @RequestParam(name = "platform", required = false) String platform,
+        @RequestParam(name = "category", required = false) String category,
+        @RequestParam(name = "since", required = false) String since,
+        @RequestParam(name = "sort", required = false, defaultValue = "trendScore") String sort,
+        @RequestParam(name = "direction", required = false, defaultValue = "desc") String direction
     ) {
-        return ResponseEntity.ok(this.trendService.getTrendsByCategory(category));
+        Platform platformParam = QueryParams.platform(platform);
+        String categoryParam = QueryParams.category(category);
+        Since sinceParam = QueryParams.since(since);
+        int pageParam = QueryParams.page(page);
+        int sizeParam = QueryParams.size(size);
+        Pageable pageable = QueryParams.trendPageable(pageParam, sizeParam, sort, direction);
+        return trendService.searchTrends(platformParam, categoryParam, sinceParam, pageable);
     }
-
-    @GetMapping("/platform/{platform}")
-    public ResponseEntity<List<TrendTopic>> getTrendsbyPlatform(
-        @PathVariable
-        final String platform
-    ) {
-        return ResponseEntity.ok(this.trendService.getTrendsByPlatform(platform));
-    }
-
-
-
-
-
 }

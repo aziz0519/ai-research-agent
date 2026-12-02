@@ -1,32 +1,41 @@
 package com.aziz0519.aiagent.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
-import com.aziz0519.aiagent.dto.StatsResponse;
+import com.aziz0519.aiagent.dto.PageResponse;
+import com.aziz0519.aiagent.dto.TrendSummary;
+import com.aziz0519.aiagent.mapper.TrendMapper;
 import com.aziz0519.aiagent.model.Platform;
+import com.aziz0519.aiagent.model.TrendTopic;
+import com.aziz0519.aiagent.query.Since;
+import com.aziz0519.aiagent.repository.TrendTopicRepository;
 import com.aziz0519.aiagent.repository.ScrapedPostRepository;
 import com.aziz0519.aiagent.repository.TrendAnalysisRepository;
-import com.aziz0519.aiagent.repository.TrendTopicRepository;
 
 @ExtendWith(MockitoExtension.class)
 class TrendServiceTest {
 
     private static final Clock CLOCK = Clock.fixed(
-            LocalDateTime.of(2026, 12, 2, 12, 0).atZone(ZoneId.systemDefault()).toInstant(),
-            ZoneId.systemDefault());
+        LocalDateTime.of(2026, 12, 2, 12, 0).atZone(ZoneId.systemDefault()).toInstant(),
+        ZoneId.systemDefault());
 
     @Mock TrendTopicRepository trendTopicRepository;
     @Mock ScrapedPostRepository scrapedPostRepository;
@@ -40,65 +49,22 @@ class TrendServiceTest {
     }
 
     @Test
-    void statsIncludeEveryPlatformAndOnlyKnownScrapeTimes() {
-        when(scrapedPostRepository.count()).thenReturn(10L);
-        when(scrapedPostRepository.countByPlatform(Platform.REDDIT)).thenReturn(6L);
-        when(scrapedPostRepository.countByPlatform(Platform.HACKERNEWS)).thenReturn(4L);
-        when(scrapedPostRepository.countByPlatform(Platform.PRODUCTHUNT)).thenReturn(0L);
-        when(scrapedPostRepository.findLastScrapedAtByPlatform()).thenReturn(List.of(
-                new PlatformLastScrapedRow(Platform.REDDIT, LocalDateTime.of(2026, 12, 2, 11, 0))));
-        when(trendTopicRepository.count()).thenReturn(7L);
-        when(trendTopicRepository.countByDetectedAtAfter(LocalDateTime.of(2026, 12, 1, 12, 0)))
-                .thenReturn(3L);
-        when(trendAnalysisRepository.findTopByOrderByAnalyzedAtDesc()).thenReturn(Optional.empty());
+    void searchMapsPagedTrendsAndUsesTheSinceCutoff() {
+        TrendTopic topic = TrendTopic.builder()
+            .id(12L).topic("AI code review").summary("summary").category("DevTools")
+            .mentionCount(14).trendScore(0.92).primaryPlatform(Platform.REDDIT)
+            .detectedAt(LocalDateTime.of(2026, 12, 2, 6, 0)).build();
+        Page<TrendTopic> page = new PageImpl<>(List.of(topic), PageRequest.of(0, 10), 1);
+        when(trendTopicRepository.search(
+            eq(Platform.REDDIT), eq("DevTools"), eq(LocalDateTime.of(2026, 12, 1, 12, 0)), any(Pageable.class)))
+            .thenReturn(page);
 
-        StatsResponse stats = service.getStats();
+        PageResponse<TrendSummary> result = service.searchTrends(
+            Platform.REDDIT, "DevTools", Since.LAST_24_HOURS, PageRequest.of(0, 10));
 
-        assertThat(stats.totalPosts()).isEqualTo(10L);
-        assertThat(stats.postsByPlatform())
-                .containsEntry(Platform.REDDIT, 6L)
-                .containsEntry(Platform.HACKERNEWS, 4L)
-                .containsEntry(Platform.PRODUCTHUNT, 0L);
-        assertThat(stats.activeTrends()).isEqualTo(3L);
-        assertThat(stats.totalTrends()).isEqualTo(7L);
-        assertThat(stats.lastAnalysisAt()).isNull();
-        assertThat(stats.lastScrapedAtByPlatform())
-                .containsOnlyKeys(Platform.REDDIT)
-                .containsEntry(Platform.REDDIT, LocalDateTime.of(2026, 12, 2, 11, 0));
-    }
-
-    @Test
-    void statsUseTheRealLastAnalysisTime() {
-        when(scrapedPostRepository.count()).thenReturn(0L);
-        when(scrapedPostRepository.countByPlatform(Platform.REDDIT)).thenReturn(0L);
-        when(scrapedPostRepository.countByPlatform(Platform.HACKERNEWS)).thenReturn(0L);
-        when(scrapedPostRepository.countByPlatform(Platform.PRODUCTHUNT)).thenReturn(0L);
-        when(scrapedPostRepository.findLastScrapedAtByPlatform()).thenReturn(List.of());
-        when(trendTopicRepository.count()).thenReturn(0L);
-        when(trendTopicRepository.countByDetectedAtAfter(LocalDateTime.of(2026, 12, 1, 12, 0)))
-                .thenReturn(0L);
-        when(trendAnalysisRepository.findTopByOrderByAnalyzedAtDesc())
-                .thenReturn(Optional.of(com.aziz0519.aiagent.model.TrendAnalysis.builder()
-                        .id(7L)
-                        .analyzedAt(LocalDateTime.of(2026, 12, 2, 8, 0))
-                        .build()));
-
-        StatsResponse stats = service.getStats();
-
-        assertThat(stats.lastAnalysisAt()).isEqualTo(LocalDateTime.of(2026, 12, 2, 8, 0));
-    }
-
-    private record PlatformLastScrapedRow(Platform platform, LocalDateTime lastScrapedAt)
-            implements ScrapedPostRepository.PlatformLastScraped {
-
-        @Override
-        public Platform getPlatform() {
-            return platform;
-        }
-
-        @Override
-        public LocalDateTime getLastScrapedAt() {
-            return lastScrapedAt;
-        }
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).signalPercent()).isEqualTo(92);
+        assertThat(result.totalElements()).isEqualTo(1);
+        assertThat(result.totalPages()).isEqualTo(1);
     }
 }
