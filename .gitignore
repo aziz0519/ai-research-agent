@@ -37,3 +37,5 @@ build/
 /.angular/
 /out-tsc/
 .DS_Store
+/.metals/
+/.bloop/
