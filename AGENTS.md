@@ -17,6 +17,7 @@
   It needs no Docker, no Postgres server, and no real OpenAI key.
 * `.\mvnw.cmd verify` also runs the Postgres `*IT` integration tests through Testcontainers, so Docker must be running.
   Budget roughly 30 seconds per IT class because each one starts its own container and Spring context.
+* CI (`.github/workflows/maven.yml`) runs `mvn -B verify` on pushes and pull requests to `main`, so the Postgres integration tests run in automation.
 * Run one unit test class with `.\mvnw.cmd -Dtest=LlmAnalysisServiceTest test`.
 * Run one integration test class with `.\mvnw.cmd "-Dit.test=PostgresRepositoryIT" verify`.
   Quote the property in PowerShell.
@@ -31,8 +32,11 @@
 * Production Postgres defaults to `localhost:5432`.
   Flyway owns the schema, production uses `spring.jpa.hibernate.ddl-auto: validate`, and migrations live in `src/main/resources/db/migration`.
 * `V1__baseline.sql` was generated from Hibernate's real Postgres DDL.
-  The Postgres integration tests boot with `ddl-auto: validate`, so any drift between the entities and the baseline fails the build.
+  The Postgres integration tests boot with `ddl-auto: validate`, so drift in tables, columns, and column types or lengths fails the build.
+  `validate` does not check nullability, unique constraints, foreign keys, CHECK constraints, or indexes, so `FlywayMigrationIT` asserts the unique constraint and the `analysis_id` foreign key directly.
+  Adding a `Platform` value needs a migration that recreates the CHECK constraint, because `validate` will not catch that drift.
 * `spring.flyway.baseline-on-migrate: true` with `baseline-version: 1` lets a database previously created by Hibernate adopt Flyway without replaying `V1`.
+  It is only needed until every environment has Flyway history; after that, remove it so a half-initialized schema cannot be baselined silently.
 * OpenAI uses `Authorization: Bearer <key>`, base URL `https://api.openai.com/v1`, and `POST /chat/completions`.
   Keep the `/v1` base path in provider tests.
 * Scheduling is enabled in production.

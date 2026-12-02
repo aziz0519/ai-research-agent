@@ -1,12 +1,12 @@
 # Phase 2: Flyway Baseline and Postgres Integration Tests
 
 **Date:** 2026-12-01
-**Status:** Awaiting approval
+**Status:** Implemented
 
 ## Intent
 
 Make Flyway the authority for the Postgres schema and prove that schema against real Postgres.
-Today Hibernate runs with `ddl-auto: update`, so production schema changes are implicit and untested.
+Before Phase 2, Hibernate ran with `ddl-auto: update`, so production schema changes were implicit and untested.
 Phase 2 replaces that with a versioned baseline and a Postgres integration suite.
 
 ## Goals
