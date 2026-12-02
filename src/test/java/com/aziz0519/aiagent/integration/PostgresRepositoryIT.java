@@ -1,0 +1,149 @@
+package com.aziz0519.aiagent.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.EntityManager;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import com.aziz0519.aiagent.model.Platform;
+import com.aziz0519.aiagent.model.ScrapedPost;
+import com.aziz0519.aiagent.model.TrendAnalysis;
+import com.aziz0519.aiagent.model.TrendTopic;
+import com.aziz0519.aiagent.repository.ScrapedPostRepository;
+import com.aziz0519.aiagent.repository.TrendAnalysisRepository;
+import com.aziz0519.aiagent.repository.TrendTopicRepository;
+
+@Testcontainers
+@SpringBootTest
+@ActiveProfiles("postgres-test")
+@Transactional
+class PostgresRepositoryIT {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+
+    @Autowired ScrapedPostRepository postRepository;
+    @Autowired TrendTopicRepository topicRepository;
+    @Autowired TrendAnalysisRepository analysisRepository;
+    @Autowired EntityManager entityManager;
+
+    @Test
+    void duplicateExternalIdOnSamePlatformIsRejected() {
+        postRepository.saveAndFlush(post("dup", Platform.REDDIT, 1));
+
+        assertThatThrownBy(() -> postRepository.saveAndFlush(post("dup", Platform.REDDIT, 2)))
+            .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void sameExternalIdOnDifferentPlatformIsAllowed() {
+        postRepository.saveAndFlush(post("shared", Platform.REDDIT, 1));
+        postRepository.saveAndFlush(post("shared", Platform.HACKERNEWS, 2));
+
+        assertThat(postRepository.count()).isEqualTo(2);
+    }
+
+    @Test
+    void derivedQueriesReturnExpectedRows() {
+        ScrapedPost a = postRepository.saveAndFlush(post("a", Platform.REDDIT, 5));
+        ScrapedPost b = postRepository.saveAndFlush(post("b", Platform.REDDIT, 9));
+        ScrapedPost c = postRepository.saveAndFlush(post("c", Platform.HACKERNEWS, 7));
+
+        setScrapedAt(a, LocalDateTime.of(2026, 1, 1, 0, 0));
+        setScrapedAt(b, LocalDateTime.of(2026, 1, 2, 0, 0));
+        setScrapedAt(c, LocalDateTime.of(2026, 1, 3, 0, 0));
+        entityManager.clear();
+
+        assertThat(postRepository.findTop200ByOrderByScrapedAtDesc())
+            .extracting(ScrapedPost::getExternalId)
+            .containsExactly("c", "b", "a");
+        assertThat(postRepository.findByPlatformOrderByScrapedAtDesc(Platform.REDDIT))
+            .extracting(ScrapedPost::getExternalId)
+            .containsExactly("b", "a");
+        assertThat(postRepository.findAllByScrapedAtAfterOrderByScoreDesc(
+                LocalDateTime.of(2026, 1, 1, 12, 0)))
+            .extracting(ScrapedPost::getExternalId)
+            .containsExactly("b", "c");
+        assertThat(postRepository.existsByExternalIdAndPlatform("a", Platform.REDDIT)).isTrue();
+        assertThat(postRepository.existsByExternalIdAndPlatform("a", Platform.HACKERNEWS)).isFalse();
+        assertThat(((Number) postRepository.countByPlatform(Platform.REDDIT)).longValue())
+            .isEqualTo(2);
+    }
+
+    @Test
+    void prePersistTimestampsAreSet() {
+        ScrapedPost savedPost = postRepository.saveAndFlush(post("timestamp-post", Platform.REDDIT, 1));
+        TrendAnalysis savedAnalysis = analysisRepository.saveAndFlush(
+            TrendAnalysis.builder().rawAnalysis("raw").platform(Platform.REDDIT).postsAnalysis(1).build());
+        TrendTopic savedTopic = topicRepository.saveAndFlush(
+            TrendTopic.builder().topic("timestamp-topic").primaryPlatform(Platform.REDDIT).build());
+
+        assertThat(savedPost.getScrapedAt()).isNotNull();
+        assertThat(savedAnalysis.getAnalyzedAt()).isNotNull();
+        assertThat(savedTopic.getDetectedAt()).isNotNull();
+    }
+
+    @Test
+    void longTextAndLazyAnalysisRelationshipRoundTrip() {
+        String longRawAnalysis = "r".repeat(1000);
+        String longSummary = "s".repeat(1000);
+        String longReasoning = "n".repeat(1000);
+
+        TrendAnalysis analysis = analysisRepository.saveAndFlush(TrendAnalysis.builder()
+            .rawAnalysis(longRawAnalysis)
+            .platform(Platform.REDDIT)
+            .postsAnalysis(1)
+            .build());
+        TrendTopic topic = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("long-text-topic")
+            .summary(longSummary)
+            .reasoning(longReasoning)
+            .primaryPlatform(Platform.REDDIT)
+            .analysis(analysis)
+            .build());
+
+        entityManager.clear();
+
+        TrendTopic reloaded = topicRepository.findById(topic.getId()).orElseThrow();
+
+        assertThat(reloaded.getSummary()).hasSize(1000);
+        assertThat(reloaded.getPrimaryPlatform()).isEqualTo(Platform.REDDIT);
+        assertThat(reloaded.getAnalysis().getRawAnalysis()).hasSize(1000);
+        assertThat(reloaded.getAnalysis().getId()).isEqualTo(analysis.getId());
+    }
+
+    private ScrapedPost post(String externalId, Platform platform, int score) {
+        return ScrapedPost.builder()
+            .externalId(externalId)
+            .platform(platform)
+            .score(score)
+            .title("title-" + externalId)
+            .content("content-" + externalId)
+            .url("https://example.com/" + externalId)
+            .author("author-" + externalId)
+            .subReddit("java")
+            .build();
+    }
+
+    private void setScrapedAt(ScrapedPost post, LocalDateTime scrapedAt) {
+        entityManager.createQuery(
+                "update ScrapedPost p set p.scrapedAt = :scrapedAt where p.id = :id")
+            .setParameter("scrapedAt", scrapedAt)
+            .setParameter("id", post.getId())
+            .executeUpdate();
+    }
+}
