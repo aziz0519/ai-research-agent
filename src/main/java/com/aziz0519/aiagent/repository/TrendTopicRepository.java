@@ -16,4 +16,5 @@ public interface TrendTopicRepository extends JpaRepository<TrendTopic, Long> {
 
     List<TrendTopic> findByPrimaryPlatformOrderByTrendScoreDesc(String platform);
 
+    long countByDetectedAtAfter(LocalDateTime detectedAt);
 }

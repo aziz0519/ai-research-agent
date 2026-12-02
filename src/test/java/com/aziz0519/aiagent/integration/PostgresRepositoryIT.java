@@ -80,8 +80,8 @@ class PostgresRepositoryIT {
             .containsExactly("b", "c");
         assertThat(postRepository.existsByExternalIdAndPlatform("a", Platform.REDDIT)).isTrue();
         assertThat(postRepository.existsByExternalIdAndPlatform("a", Platform.HACKERNEWS)).isFalse();
-        assertThat(((Number) postRepository.countByPlatform(Platform.REDDIT)).longValue())
-            .isEqualTo(2);
+        assertThat(postRepository.countByPlatform(Platform.REDDIT))
+            .isEqualTo(2L);
     }
 
     @Test

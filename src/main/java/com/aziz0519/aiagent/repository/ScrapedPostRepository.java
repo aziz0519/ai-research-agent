@@ -1,6 +1,7 @@
 package com.aziz0519.aiagent.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import com.aziz0519.aiagent.model.ScrapedPost;
 
@@ -13,12 +14,25 @@ public interface ScrapedPostRepository extends JpaRepository<ScrapedPost, Long> 
 
     boolean existsByExternalIdAndPlatform(String externalId, Platform platform);
 
-    Object countByPlatform(Platform platform);
+    long countByPlatform(Platform platform);
+
+    @Query("""
+        select p.platform as platform, max(p.scrapedAt) as lastScrapedAt
+        from ScrapedPost p
+        group by p.platform
+        """)
+    List<PlatformLastScraped> findLastScrapedAtByPlatform();
+
+    interface PlatformLastScraped {
+
+        Platform getPlatform();
+
+        LocalDateTime getLastScrapedAt();
+    }
 
     List<ScrapedPost> findAllByScrapedAtAfterOrderByScoreDesc(LocalDateTime scrapedAt);
 
     List<ScrapedPost> findByPlatformOrderByScrapedAtDesc(Platform platform);
 
     List<ScrapedPost> findTop200ByOrderByScrapedAtDesc();
-
 }

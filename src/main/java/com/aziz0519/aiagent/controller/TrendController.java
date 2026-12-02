@@ -51,10 +51,7 @@ public class TrendController {
         return ResponseEntity.ok(this.trendService.getTrendsByPlatform(platform));
     }
 
-    @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getDashboardStats() {
-        return ResponseEntity.ok(this.trendService.getDashboardStats());
-    }
+
 
 
 
