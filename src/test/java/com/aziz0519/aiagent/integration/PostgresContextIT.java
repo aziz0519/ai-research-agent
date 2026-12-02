@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -23,6 +24,14 @@ class PostgresContextIT {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    ScheduledTaskHolder scheduledTaskHolder;
+
+    @Test
+    void testProfileDisablesTheScheduler() {
+        assertThat(scheduledTaskHolder.getScheduledTasks()).isEmpty();
+    }
 
     @Test
     void contextLoadsWithSchemaValidatedByHibernate() {

@@ -41,11 +41,8 @@ openai:
 scraping:
   cron: "0 0 */3 * * *" # Every 3 hours
   reddit:
-    subreddits:
-      - "technology"
-      - "science"
-      - "machinelearning"
-    posts-per-subreddit: 25
+    subreddits: technology,science,machinelearning
+    postsPerSubreddit: 25
   hackernews:
     top-stories-count: 30
   producthunt:
