@@ -22,6 +22,7 @@ import com.aziz0519.aiagent.model.Platform;
 import com.aziz0519.aiagent.model.ScrapedPost;
 import com.aziz0519.aiagent.model.TrendAnalysis;
 import com.aziz0519.aiagent.model.TrendTopic;
+import com.aziz0519.aiagent.query.QueryParams;
 import com.aziz0519.aiagent.repository.ScrapedPostRepository;
 import com.aziz0519.aiagent.repository.TrendAnalysisRepository;
 import com.aziz0519.aiagent.repository.TrendTopicRepository;
@@ -80,8 +81,34 @@ class PostgresRepositoryIT {
             .containsExactly("b", "c");
         assertThat(postRepository.existsByExternalIdAndPlatform("a", Platform.REDDIT)).isTrue();
         assertThat(postRepository.existsByExternalIdAndPlatform("a", Platform.HACKERNEWS)).isFalse();
-        assertThat(((Number) postRepository.countByPlatform(Platform.REDDIT)).longValue())
-            .isEqualTo(2);
+        assertThat(postRepository.countByPlatform(Platform.REDDIT))
+            .isEqualTo(2L);
+    }
+
+    @Test
+    void trendSearchUsesPageableSortAndIdTieBreaker() {
+        TrendTopic first = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("First").primaryPlatform(Platform.REDDIT).category("AI/ML").trendScore(0.9).build());
+        TrendTopic second = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("Second").primaryPlatform(Platform.REDDIT).category("AI/ML").trendScore(0.9).build());
+        TrendTopic low = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("Low").primaryPlatform(Platform.REDDIT).category("AI/ML").trendScore(0.2).build());
+
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(2);
+        entityManager.createQuery("update TrendTopic t set t.detectedAt = :time where t.id = :id")
+            .setParameter("time", cutoff.minusDays(1))
+            .setParameter("id", second.getId())
+            .executeUpdate();
+        entityManager.clear();
+
+        assertThat(topicRepository.search(null, null, null,
+                QueryParams.trendPageable(0, 2, null, null)).getContent())
+            .extracting(TrendTopic::getId)
+            .containsExactly(second.getId(), first.getId());
+        assertThat(topicRepository.search(Platform.REDDIT, "AI/ML", cutoff,
+                QueryParams.trendPageable(0, 2, null, null)).getContent())
+            .extracting(TrendTopic::getId)
+            .containsExactly(first.getId(), low.getId());
     }
 
     @Test
