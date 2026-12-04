@@ -4,12 +4,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aziz0519.aiagent.dto.PostSummary;
+import com.aziz0519.aiagent.dto.RunCycleResponse;
+import com.aziz0519.aiagent.mapper.PostMapper;
 import com.aziz0519.aiagent.model.Platform;
 import com.aziz0519.aiagent.model.ScrapedPost;
 import com.aziz0519.aiagent.model.TrendAnalysis;
@@ -32,27 +34,29 @@ public class ScrapeController {
     private final ScrapedPostRepository postRepository;
 
     @PostMapping("/run")
-    public ResponseEntity<Map<String, Object>> triggerFullCycle() {
+    public RunCycleResponse triggerFullCycle() {
         final Map<Platform, Integer> scrapeResults = this.orchestrator.scrapeAll();
         final LocalDateTime since = LocalDateTime.now().minusHours(6);
         final List<ScrapedPost> posts = this.postRepository.findAllByScrapedAtAfterOrderByScoreDesc(since);
         TrendAnalysis analysis = null;
         if (!posts.isEmpty()) {
             analysis = this.analysisService.analyze(posts);
-        } 
-        return ResponseEntity.ok(Map.of(
-            "scrapeResults", scrapeResults,
-            "analyzedPosts", posts.size(),
-            "analysisId", analysis != null ? analysis.getId() : "none"
-        ));
+        }
+        return new RunCycleResponse(
+            scrapeResults,
+            posts.size(),
+            analysis == null ? null : analysis.getId()
+        );
     }
 
     @PostMapping("/platform/{platform}")
-    public ResponseEntity<List<ScrapedPost>> scrapePlatform(
+    public List<PostSummary> scrapePlatform(
         @PathVariable
         final Platform platform
     ) {
-        return ResponseEntity.ok(this.orchestrator.scrapePlatform(platform));
+        return this.orchestrator.scrapePlatform(platform).stream()
+            .map(PostMapper::toSummary)
+            .toList();
     }
 
 
