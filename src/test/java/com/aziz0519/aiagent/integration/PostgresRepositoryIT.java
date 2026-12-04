@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
@@ -69,12 +72,18 @@ class PostgresRepositoryIT {
         setScrapedAt(c, LocalDateTime.of(2026, 1, 3, 0, 0));
         entityManager.clear();
 
-        assertThat(postRepository.findTop200ByOrderByScrapedAtDesc())
+        Pageable byScrapedAt = PageRequest.of(0, 10,
+            Sort.by(Sort.Direction.DESC, "scrapedAt").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        assertThat(postRepository.search(null, null, byScrapedAt).getContent())
             .extracting(ScrapedPost::getExternalId)
             .containsExactly("c", "b", "a");
-        assertThat(postRepository.findByPlatformOrderByScrapedAtDesc(Platform.REDDIT))
+        assertThat(postRepository.search(Platform.REDDIT, null, byScrapedAt).getContent())
             .extracting(ScrapedPost::getExternalId)
             .containsExactly("b", "a");
+        assertThat(postRepository.search(null, LocalDateTime.of(2026, 1, 1, 12, 0), byScrapedAt).getContent())
+            .extracting(ScrapedPost::getExternalId)
+            .containsExactly("c", "b");
         assertThat(postRepository.findAllByScrapedAtAfterOrderByScoreDesc(
                 LocalDateTime.of(2026, 1, 1, 12, 0)))
             .extracting(ScrapedPost::getExternalId)

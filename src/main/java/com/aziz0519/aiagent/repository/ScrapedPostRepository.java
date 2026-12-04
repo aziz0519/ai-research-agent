@@ -2,6 +2,9 @@ package com.aziz0519.aiagent.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import com.aziz0519.aiagent.model.ScrapedPost;
 
@@ -33,9 +36,15 @@ public interface ScrapedPostRepository extends JpaRepository<ScrapedPost, Long> 
 
     List<ScrapedPost> findAllByScrapedAtAfterOrderByScoreDesc(LocalDateTime scrapedAt);
 
-    List<ScrapedPost> findByPlatformOrderByScrapedAtDesc(Platform platform);
-
-    List<ScrapedPost> findTop200ByOrderByScrapedAtDesc();
+    @Query("""
+        select p from ScrapedPost p
+        where (:platform is null or p.platform = :platform)
+          and (:scrapedAfter is null or p.scrapedAt >= :scrapedAfter)
+        """)
+    Page<ScrapedPost> search(
+        @Param("platform") Platform platform,
+        @Param("scrapedAfter") LocalDateTime scrapedAfter,
+        Pageable pageable);
 
     List<ScrapedPost> findByExternalIdIn(Collection<String> externalIds);
 }
