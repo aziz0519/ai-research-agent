@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.aziz0519.aiagent.model.TrendTopic;
 import com.aziz0519.aiagent.model.Platform;
@@ -18,12 +19,12 @@ public interface TrendTopicRepository extends JpaRepository<TrendTopic, Long> {
            SELECT t FROM TrendTopic t
            WHERE (:platform IS NULL OR t.primaryPlatform = :platform)
            AND (:category IS NULL OR t.category = :category)
-           AND (CAST(:since AS timestamp) IS NULL OR t.detectedAt >= :since)
+           AND (cast(:detectedAfter as LocalDateTime) IS NULL OR t.detectedAt >= :detectedAfter)
            """)
     Page<TrendTopic> search(
         Platform platform,
         String category,
-        LocalDateTime since,
+        @Param("detectedAfter") LocalDateTime detectedAfter,
         Pageable pageable
     );
 

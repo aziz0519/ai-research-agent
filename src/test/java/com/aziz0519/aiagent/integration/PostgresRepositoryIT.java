@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
@@ -69,12 +72,18 @@ class PostgresRepositoryIT {
         setScrapedAt(c, LocalDateTime.of(2026, 1, 3, 0, 0));
         entityManager.clear();
 
-        assertThat(postRepository.findTop200ByOrderByScrapedAtDesc())
+        Pageable byScrapedAt = PageRequest.of(0, 10,
+            Sort.by(Sort.Direction.DESC, "scrapedAt").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        assertThat(postRepository.search(null, null, byScrapedAt).getContent())
             .extracting(ScrapedPost::getExternalId)
             .containsExactly("c", "b", "a");
-        assertThat(postRepository.findByPlatformOrderByScrapedAtDesc(Platform.REDDIT))
+        assertThat(postRepository.search(Platform.REDDIT, null, byScrapedAt).getContent())
             .extracting(ScrapedPost::getExternalId)
             .containsExactly("b", "a");
+        assertThat(postRepository.search(null, LocalDateTime.of(2026, 1, 1, 12, 0), byScrapedAt).getContent())
+            .extracting(ScrapedPost::getExternalId)
+            .containsExactly("c", "b");
         assertThat(postRepository.findAllByScrapedAtAfterOrderByScoreDesc(
                 LocalDateTime.of(2026, 1, 1, 12, 0)))
             .extracting(ScrapedPost::getExternalId)
@@ -109,6 +118,38 @@ class PostgresRepositoryIT {
                 QueryParams.trendPageable(0, 2, null, null)).getContent())
             .extracting(TrendTopic::getId)
             .containsExactly(first.getId(), low.getId());
+    }
+
+    @Test
+    void trendSearchReturnsFilteredRows() {
+        TrendTopic a = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("a").primaryPlatform(Platform.REDDIT).category("DevTools").build());
+        TrendTopic b = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("b").primaryPlatform(Platform.REDDIT).category("AI").build());
+        TrendTopic c = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("c").primaryPlatform(Platform.HACKERNEWS).category("AI").build());
+
+        a.setDetectedAt(LocalDateTime.of(2026, 1, 1, 0, 0));
+        b.setDetectedAt(LocalDateTime.of(2026, 1, 2, 0, 0));
+        c.setDetectedAt(LocalDateTime.of(2026, 1, 3, 0, 0));
+        topicRepository.flush();
+        entityManager.clear();
+
+        Pageable byDetectedAt = PageRequest.of(0, 10,
+            Sort.by(Sort.Direction.DESC, "detectedAt").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        assertThat(topicRepository.search(null, null, null, byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("c", "b", "a");
+        assertThat(topicRepository.search(Platform.REDDIT, null, null, byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("b", "a");
+        assertThat(topicRepository.search(null, "AI", null, byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("c", "b");
+        assertThat(topicRepository.search(null, null, LocalDateTime.of(2026, 1, 1, 12, 0), byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("c", "b");
     }
 
     @Test

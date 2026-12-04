@@ -114,6 +114,27 @@ public final class QueryParams {
         return PageRequest.of(page, size, Sort.by(direction(direction), trendSort(sort).property()).and(Sort.by(Sort.Direction.DESC, "id")));
     }
 
+    public static PostSort postSort(String value) {
+        if (value == null || value.isBlank()) {
+            return PostSort.SCRAPED_AT;
+        }
+        String trimmed = value.trim().toLowerCase(Locale.ROOT);
+        if ("scrapedat".equals(trimmed)) {
+            return PostSort.SCRAPED_AT;
+        }
+        if ("score".equals(trimmed)) {
+            return PostSort.SCORE;
+        }
+        if ("postedat".equals(trimmed)) {
+            return PostSort.POSTED_AT;
+        }
+        throw new BadRequestException("Invalid value '" + value + "' for parameter 'sort'");
+    }
+
+    public static Pageable postPageable(int page, int size, String sort, String direction) {
+        return PageRequest.of(page, size, Sort.by(direction(direction), postSort(sort).property()).and(Sort.by(Sort.Direction.DESC, "id")));
+    }
+
     public enum TrendSort {
         TREND_SCORE("trendScore"),
         DETECTED_AT("detectedAt"),
@@ -122,6 +143,22 @@ public final class QueryParams {
         private final String property;
 
         TrendSort(String property) {
+            this.property = property;
+        }
+
+        public String property() {
+            return property;
+        }
+    }
+
+    public enum PostSort {
+        SCRAPED_AT("scrapedAt"),
+        SCORE("score"),
+        POSTED_AT("postedAt");
+
+        private final String property;
+
+        PostSort(String property) {
             this.property = property;
         }
 
