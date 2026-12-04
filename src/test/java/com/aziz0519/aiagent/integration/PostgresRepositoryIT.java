@@ -121,6 +121,38 @@ class PostgresRepositoryIT {
     }
 
     @Test
+    void trendSearchReturnsFilteredRows() {
+        TrendTopic a = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("a").primaryPlatform(Platform.REDDIT).category("DevTools").build());
+        TrendTopic b = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("b").primaryPlatform(Platform.REDDIT).category("AI").build());
+        TrendTopic c = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("c").primaryPlatform(Platform.HACKERNEWS).category("AI").build());
+
+        a.setDetectedAt(LocalDateTime.of(2026, 1, 1, 0, 0));
+        b.setDetectedAt(LocalDateTime.of(2026, 1, 2, 0, 0));
+        c.setDetectedAt(LocalDateTime.of(2026, 1, 3, 0, 0));
+        topicRepository.flush();
+        entityManager.clear();
+
+        Pageable byDetectedAt = PageRequest.of(0, 10,
+            Sort.by(Sort.Direction.DESC, "detectedAt").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        assertThat(topicRepository.search(null, null, null, byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("c", "b", "a");
+        assertThat(topicRepository.search(Platform.REDDIT, null, null, byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("b", "a");
+        assertThat(topicRepository.search(null, "AI", null, byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("c", "b");
+        assertThat(topicRepository.search(null, null, LocalDateTime.of(2026, 1, 1, 12, 0), byDetectedAt).getContent())
+            .extracting(TrendTopic::getTopic)
+            .containsExactly("c", "b");
+    }
+
+    @Test
     void prePersistTimestampsAreSet() {
         ScrapedPost savedPost = postRepository.saveAndFlush(post("timestamp-post", Platform.REDDIT, 1));
         TrendAnalysis savedAnalysis = analysisRepository.saveAndFlush(

@@ -39,7 +39,7 @@ public interface ScrapedPostRepository extends JpaRepository<ScrapedPost, Long> 
     @Query("""
         select p from ScrapedPost p
         where (:platform is null or p.platform = :platform)
-          and (:scrapedAfter is null or p.scrapedAt >= :scrapedAfter)
+          and (cast(:scrapedAfter as LocalDateTime) is null or p.scrapedAt >= :scrapedAfter)
         """)
     Page<ScrapedPost> search(
         @Param("platform") Platform platform,
