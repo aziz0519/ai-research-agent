@@ -2,8 +2,10 @@ package com.aziz0519.aiagent.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import jakarta.persistence.EntityManager;
 
@@ -95,6 +97,70 @@ class PostgresRepositoryIT {
     }
 
     @Test
+    void postSearchFiltersAndPagesDeterministically() {
+        ScrapedPost a = postRepository.saveAndFlush(post("a", Platform.REDDIT, 5));
+        ScrapedPost b = postRepository.saveAndFlush(post("b", Platform.REDDIT, 9));
+        ScrapedPost c = postRepository.saveAndFlush(post("c", Platform.HACKERNEWS, 7));
+        setScrapedAt(a, LocalDateTime.of(2026, 1, 1, 0, 0));
+        setScrapedAt(b, LocalDateTime.of(2026, 1, 2, 0, 0));
+        setScrapedAt(c, LocalDateTime.of(2026, 1, 3, 0, 0));
+        entityManager.clear();
+
+        Pageable byScrapedAt = PageRequest.of(0, 1,
+            Sort.by(Sort.Direction.DESC, "scrapedAt").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        var filtered = postRepository.search(
+            Platform.REDDIT, LocalDateTime.of(2026, 1, 1, 12, 0), byScrapedAt);
+
+        assertThat(filtered.getContent()).extracting(ScrapedPost::getExternalId).containsExactly("b");
+        assertThat(filtered.getTotalElements()).isEqualTo(1);
+        assertThat(filtered.getTotalPages()).isEqualTo(1);
+
+        var first = postRepository.search(Platform.REDDIT, null, byScrapedAt);
+        assertThat(first.getContent()).extracting(ScrapedPost::getExternalId).containsExactly("b");
+        assertThat(first.getTotalElements()).isEqualTo(2);
+        assertThat(first.getTotalPages()).isEqualTo(2);
+
+        var second = postRepository.search(Platform.REDDIT, null, byScrapedAt.next());
+        assertThat(second.getContent()).extracting(ScrapedPost::getExternalId).containsExactly("a");
+        assertThat(second.getTotalElements()).isEqualTo(2);
+        assertThat(second.getTotalPages()).isEqualTo(2);
+    }
+
+    @Test
+    void lastScrapedAtGroupsByPlatform() {
+        ScrapedPost a = postRepository.saveAndFlush(post("a", Platform.REDDIT, 5));
+        ScrapedPost b = postRepository.saveAndFlush(post("b", Platform.REDDIT, 9));
+        ScrapedPost c = postRepository.saveAndFlush(post("c", Platform.HACKERNEWS, 7));
+        setScrapedAt(a, LocalDateTime.of(2026, 1, 1, 0, 0));
+        setScrapedAt(b, LocalDateTime.of(2026, 1, 2, 0, 0));
+        setScrapedAt(c, LocalDateTime.of(2026, 1, 3, 0, 0));
+        entityManager.clear();
+
+        assertThat(postRepository.findLastScrapedAtByPlatform())
+            .extracting(
+                ScrapedPostRepository.PlatformLastScraped::getPlatform,
+                ScrapedPostRepository.PlatformLastScraped::getLastScrapedAt)
+            .containsExactlyInAnyOrder(
+                tuple(Platform.REDDIT, LocalDateTime.of(2026, 1, 2, 0, 0)),
+                tuple(Platform.HACKERNEWS, LocalDateTime.of(2026, 1, 3, 0, 0)));
+    }
+
+    @Test
+    void findByExternalIdInReturnsRowsAcrossPlatforms() {
+        postRepository.saveAndFlush(post("shared", Platform.REDDIT, 5));
+        postRepository.saveAndFlush(post("shared", Platform.HACKERNEWS, 7));
+        postRepository.saveAndFlush(post("other", Platform.REDDIT, 9));
+        entityManager.clear();
+
+        assertThat(postRepository.findByExternalIdIn(List.of("shared")))
+            .extracting(ScrapedPost::getExternalId, ScrapedPost::getPlatform)
+            .containsExactlyInAnyOrder(
+                tuple("shared", Platform.REDDIT),
+                tuple("shared", Platform.HACKERNEWS));
+    }
+
+    @Test
     void trendSearchUsesPageableSortAndIdTieBreaker() {
         TrendTopic first = topicRepository.saveAndFlush(TrendTopic.builder()
             .topic("First").primaryPlatform(Platform.REDDIT).category("AI/ML").trendScore(0.9).build());
@@ -150,6 +216,21 @@ class PostgresRepositoryIT {
         assertThat(topicRepository.search(null, null, LocalDateTime.of(2026, 1, 1, 12, 0), byDetectedAt).getContent())
             .extracting(TrendTopic::getTopic)
             .containsExactly("c", "b");
+    }
+
+    @Test
+    void trendSearchShowsNullPlatformOnlyWithoutFilter() {
+        TrendTopic unknown = topicRepository.saveAndFlush(TrendTopic.builder()
+            .topic("unknown").primaryPlatform(null).category("Other").trendScore(0.5).build());
+        entityManager.clear();
+
+        var unfiltered = topicRepository.search(
+            null, null, null, PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "id")));
+        var filtered = topicRepository.search(
+            Platform.REDDIT, null, null, PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "id")));
+
+        assertThat(unfiltered.getContent()).extracting(TrendTopic::getId).contains(unknown.getId());
+        assertThat(filtered.getContent()).isEmpty();
     }
 
     @Test
