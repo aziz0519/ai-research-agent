@@ -46,8 +46,21 @@
 
 ### API and UI constraints
 
-* `/api/trends` and `/api/scrape` currently return JPA entities directly.
-  DTOs, pagination, and filtering are planned for phase 3.
+* `GET /api/stats` returns `StatsResponse`.
+* `GET /api/trends` returns `PageResponse<TrendSummary>` and accepts `page`, `size`, `platform`, `category`, `since`, `sort`, and `direction`.
+* `GET /api/trends/{id}` returns `TrendDetail` with `relatedPosts` and `unresolvedRelatedIds`.
+* `GET /api/posts` returns `PageResponse<PostSummary>` and accepts `page`, `size`, `platform`, `since`, `sort`, and `direction`.
+* `POST /api/scrape/run` returns `RunCycleResponse`.
+* `POST /api/scrape/platform/{platform}` returns `List<PostSummary>`.
+* The removed routes are `GET /api/trends/latest`, `GET /api/trends/category/{category}`, `GET /api/trends/platform/{platform}`, `GET /api/trends/stats`, and `GET /api/scrape/posts`.
+* DTOs live in `com.aziz0519.aiagent.dto`, mappers in `com.aziz0519.aiagent.mapper`, and entities are never serialized.
+* Paging defaults to `page=0` and `size=20`, rejects negative pages, and clamps size to `1..100`.
+* Time filters are `all`, `24h`, and `7d`.
+* Trend sorts are `trendScore`, `detectedAt`, and `mentionCount`; post sorts are `scrapedAt`, `score`, and `postedAt`.
+* Both lists break sort ties on `id` descending.
+* Errors use the `ApiError` shape with `timestamp`, `status`, `error`, `message`, and `path`.
+* `spring.jpa.open-in-view` is `false`, so mapping happens inside transactional services.
+* The LLM prompt includes `id=<externalId>` per post, and the system prompt requires `relatedPostIds` to be copied from those ids.
 * CORS allows only `http://localhost:4200` for `/api/**`.
 * The Angular 21 scaffold lives in `src/app/` and currently renders the CLI placeholder.
   Phase 4 should replace it with a real dashboard at `:4200` and use that CORS origin.
@@ -64,13 +77,13 @@
 * Both test profiles set `scraping.cron=-` so `ResearchScheduler` never fires during a test run.
   `AiResearchAgentApplicationTests` and `PostgresContextIT` assert that no scheduled tasks exist, because a cron fire would scrape and call the LLM.
 * `TrendTopic.samplePostIds` is a comma-separated string of external IDs, not a reliable relation.
-  Phase 5 should replace it with a real trend-to-post relation.
+  Phase 3 resolves those ids against `scraped_posts.external_id`, and Phase 5 should replace the string with a real trend-to-post relation.
 
 ### Planned phases
 
 * Phase 1 is done: repair the OpenAI request contract and trend parsing.
 * Phase 2 is done: Flyway baseline, Postgres integration tests, and production property alignment.
-* Phase 3: add DTOs, pagination, and filtering.
+* Phase 3 is done: DTOs, pagination, filtering, and trend detail.
 * Phase 4: build the real Angular dashboard on the existing scaffold at `:4200`.
 * Phase 5: add history, citations, and reports.
 * History should aggregate existing `TrendTopic` rows by a normalized topic key.
