@@ -95,7 +95,7 @@ class TrendApiIT {
         mockMvc.perform(get("/api/posts").param("platform", "HACKERNEWS"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].externalId").value("2def45"))
-            .andExpect(jsonPath("$.content[0].content")).doesNotExist();
+            .andExpect(jsonPath("$.content[0].content").doesNotExist());
     }
 
     private ScrapedPost post(String externalId, Platform platform, int score) {

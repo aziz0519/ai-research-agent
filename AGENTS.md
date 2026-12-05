@@ -58,8 +58,9 @@
 * Time filters are `all`, `24h`, and `7d`.
 * Trend sorts are `trendScore`, `detectedAt`, and `mentionCount`; post sorts are `scrapedAt`, `score`, and `postedAt`.
 * Both lists break sort ties on `id` descending.
-* Errors use the `ApiError` shape with `timestamp`, `status`, `error`, `message`, and `path`.
-* `spring.jpa.open-in-view` is `false`, so mapping happens inside transactional services.
+* `GlobalExceptionHandler` returns `ApiError` with `timestamp`, `status`, `error`, `message`, and `path` for `BadRequestException`, `MethodArgumentTypeMismatchException`, and `ResourceNotFoundException`. Other errors are outside this guarantee.
+* `spring.jpa.open-in-view` is `false`. Entity mapping generally happens inside transactional services.
+  As an exception, `ScrapeController.scrapePlatform` calls `PostMapper.toSummary` after `ScrapingOrchestrator.scrapePlatform` returns, outside a transactional service. Do not rely on lazy associations in this path.
 * The LLM prompt includes `id=<externalId>` per post, and the system prompt requires `relatedPostIds` to be copied from those ids.
 * CORS allows only `http://localhost:4200` for `/api/**`.
 * The Angular 21 scaffold lives in `src/app/` and currently renders the CLI placeholder.
