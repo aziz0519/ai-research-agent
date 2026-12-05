@@ -1,0 +1,98 @@
+<app-page-header title="Trends" subtitle="Filter and explore detected trends"></app-page-header>
+
+<div class="filters">
+  <div class="filters__row">
+    <div class="filters__group">
+      <label for="platform" class="filters__label">Platform</label>
+      <select id="platform" class="filters__select" [value]="filters().platform ?? 'All platforms'" (change)="onPlatformChange($event)">
+        <option value="All platforms">All platforms</option>
+        @for (platform of PLATFORMS; track platform) {
+          <option [value]="platform">{{ formatPlatform(platform) }}</option>
+        }
+      </select>
+    </div>
+    <div class="filters__group">
+      <label for="since" class="filters__label">Time window</label>
+      <select id="since" class="filters__select" [value]="filters().since" (change)="onSinceChange($event)">
+        @for (opt of sinceOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="filters__group">
+      <label for="sort" class="filters__label">Sort</label>
+      <select id="sort" class="filters__select" [value]="filters().sort" (change)="onSortChange($event)">
+        @for (opt of sortOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  @if (hasFilters()) {
+    <button class="filters__reset" (click)="onReset()" type="button">Reset filters</button>
+  }
+</div>
+
+<div class="table-wrap" [attr.aria-busy]="loading()">
+  @if (error()) {
+    <app-error-state [message]="error() ?? ''" [status]="errorStatus()" (retry)="load()"></app-error-state>
+  } @else if (!loading() && totalElements() === 0) {
+    <app-empty-state
+      title="No trends match these filters"
+      message="Try adjusting your filters or run a research cycle."
+    >
+      <button class="empty-state__action-btn" (click)="onReset()" type="button">Reset filters</button>
+    </app-empty-state>
+  } @else {
+    <table class="trends-table">
+      <thead>
+        <tr>
+          <th>Trend</th>
+          <th>Category</th>
+          <th>Platform</th>
+          <th>Mentions</th>
+          <th>Signal</th>
+          <th>Detected</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (trend of trends(); track trend.id) {
+          <tr>
+            <td class="trends-table__trend">
+              <a [routerLink]="['/trends', trend.id]" title="{{ trend.topic }}">
+                {{ trend.topic }}
+              </a>
+              <span class="trends-table__summary">{{ trend.summary }}</span>
+            </td>
+            <td class="trends-table__category">{{ trend.category }}</td>
+            <td class="trends-table__platform">
+              <app-platform-badge *ngIf="trend.primaryPlatform" [platform]="trend.primaryPlatform"></app-platform-badge>
+            </td>
+            <td class="trends-table__mentions">{{ formatNumber(trend.mentionCount) }}</td>
+            <td class="trends-table__signal">
+              <app-signal-bar [percent]="trend.signalPercent"></app-signal-bar>
+            </td>
+            <td class="trends-table__detected" [title]="formatDateTime(trend.detectedAt)">
+              {{ formatRelativeTime(trend.detectedAt) }}
+            </td>
+            <td class="trends-table__open">
+              <a [routerLink]="['/trends', trend.id]" aria-label="Open trend {{ trend.topic }}" title="Open trend">
+                <app-icon name="chevron-right" aria-hidden="true"></app-icon>
+              </a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  @if (totalElements() > 0) {
+    <app-pagination
+      [page]="filters().page"
+      [size]="20"
+      [totalElements]="totalElements()"
+      [totalPages]="totalPages()"
+      (pageChange)="router.navigate([], { relativeTo: route, queryParams: { page: $event === 0 ? null : $event }, queryParamsHandling: 'merge' })"
+    ></app-pagination>
+  }
+</div>
