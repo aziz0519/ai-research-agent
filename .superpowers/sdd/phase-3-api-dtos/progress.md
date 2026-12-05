@@ -39,5 +39,9 @@ Task 7: already satisfied by CodeRabbit commit `b676cb2` (merged to main via PR 
 Task 8: dispatch (base 9cbb97c; add `spring.jpa.open-in-view: false` plus an Environment assertion).
 Task 8: complete (commit 331bf54, review clean).
 Task 9: complete (commit 57bc533; PostgresRepositoryIT has 11 tests, including null-platform trend search, `findLastScrapedAtByPlatform`, `findByExternalIdIn`, and post pagination totals/second page).
-Task 10: complete (commit pending; `TrendApiIT` passes via `-Dit.test=TrendApiIT verify`, 61 Surefire + 1 Failsafe test, BUILD SUCCESS).
+Task 10: complete (commit 1ca7451; TrendApiIT 1/1, BUILD SUCCESS).
+Task 11: complete (commit 2c5af75; AGENTS.md documents the DTO contract, removed routes, paging defaults, and Phase 3 done).
+Task 12: Docker-free `.\mvnw.cmd -B test` = 61 tests, 0 failures, exit 0, BUILD SUCCESS.
+Task 12: `.\mvnw.cmd -B verify` = 61 Surefire + 16 Failsafe (FlywayMigrationIT 2, PostgresContextIT 2, PostgresRepositoryIT 11, TrendApiIT 1), 0 failures, exit 0, BUILD SUCCESS.
+Task 12: acceptance spot checks pass: `open-in-view: false`, LLM prompt has `id=<externalId>` plus `relatedPostIds` rule, no controller returns an entity, no em dash in AGENTS.md or Java sources.
 Task 5: minor (deferred): `PostControllerTest` invalid-parameter tests assert `message` but only the invalid-platform test asserts the full error shape (`status`, `path`); make error-shape assertions consistent. Point the final whole-branch review at this.
