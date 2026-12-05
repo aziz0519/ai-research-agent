@@ -323,11 +323,13 @@ Use relative URLs exactly: `/api/stats`, `/api/trends`, `/api/trends/${id}`, `/a
 - [ ] **Step 9: Create typed fixtures**
 
 `statsFixture` uses `totalPosts: 1234`, `postsByPlatform: { REDDIT: 980, HACKERNEWS: 210, PRODUCTHUNT: 44 }`, `activeTrends: 7`, `totalTrends: 42`, `lastAnalysisAt: '2026-12-05T10:00:00'`, and a populated `lastScrapedAtByPlatform`.
-`trendSummary(overrides)` returns a valid `TrendSummary` with id `1`, topic `Open source agent frameworks`, category `AI`, mentionCount `12`, trendScore `0.92`, signalPercent `92`, primaryPlatform `REDDIT`, and detectedAt `2026-12-05T09:00:00`.
-`trendDetailFixture` extends that with reasoning, analysisId `9`, one resolved related post, and one unresolved id.
-`postFixture` returns a valid `PostSummary` with a `contentPreview`.
+`trendSummary(overrides = {})` is a function that returns a valid `TrendSummary` with id `1`, topic `Open source agent frameworks`, category `AI`, summary `Teams are consolidating around a small set of agent frameworks.`, mentionCount `12`, trendScore `0.92`, signalPercent `92`, primaryPlatform `REDDIT`, and detectedAt `2026-12-05T09:00:00`.
+`trendDetailFixture` is a `TrendDetail` value that extends `trendSummary()` with reasoning `The reasoning behind this trend is a real cluster of related posts.`, analysisId `9`, one resolved related post, and unresolvedRelatedIds `['seed-unresolved']`.
+`postFixture` is a `PostSummary` value with title `Fixture post`, externalId `seed-1`, platform `REDDIT`, url `https://example.com/seed-1`, author `analyst`, score `420`, commentCount `38`, subReddit `programming`, contentPreview `A seeded post about agent frameworks.`, postedAt `2026-12-05T08:00:00`, and scrapedAt `2026-12-05T09:00:00`.
 `pageResponse(content, overrides)` returns `{ content, page: 0, size: 20, totalElements: content.length, totalPages: content.length > 0 ? 1 : 0 }` merged with the overrides.
-`runCycleFixture` returns `{ scrapeResults: { REDDIT: 5, HACKERNEWS: 0, PRODUCTHUNT: 0 }, analyzedPosts: 5, analysisId: 9 }`.
+`runCycleFixture` is a `RunCycleResponse` value `{ scrapeResults: { REDDIT: 5, HACKERNEWS: 0, PRODUCTHUNT: 0 }, analyzedPosts: 5, analysisId: 9 }`.
+`runCycleFixture`, `statsFixture`, `trendDetailFixture`, and `postFixture` are constants, not functions.
+The reasoning contains the exact phrase `The reasoning` and the post title contains the exact phrase `Fixture post` because later tasks assert those substrings.
 
 - [ ] **Step 10: Run the tests to verify they pass**
 
@@ -937,12 +939,12 @@ Do not use `setTimeout` for the request or add a client-side timeout.
 
 - [ ] **Step 4: Implement RunCycleButton and RunCyclePanel**
 
-The button is a primary button.
+The button is a primary button inside an `app-run-cycle-button` host.
 It is disabled while `running()` is true.
 While running it shows a decorative spinner plus `Running...`; otherwise it shows the play icon plus `Run research cycle`.
 The panel renders nothing outside a run state.
-While running it renders a `role="status"` line with the elapsed seconds.
-On success it renders a labelled result panel with all three platform counts, `{{ analyzedPosts }} posts analyzed`, `Analysis #{{ analysisId }}` only when the id is not null, and the all-zero message.
+While running it renders a `role="status"` line containing `Scraping and analyzing. This can take a minute.` and the elapsed seconds as `{{ elapsedSeconds }}s`.
+On success it renders a labelled result panel titled `Research cycle complete` with all three platform counts, `{{ analyzedPosts }} posts analyzed`, `Analysis #{{ analysisId }}` only when the id is not null, and the all-zero message `No new posts were found.`.
 On failure it renders a `role="alert"` panel with the message and a Retry button that calls `start()`.
 
 - [ ] **Step 5: Run the tests to verify they pass**
@@ -1100,11 +1102,15 @@ Place a `PageHeader` with the title `Dashboard`, a last-updated subtitle, a Refr
 Place `RunCyclePanel` below the header.
 Render four `StatTile`s: Posts scraped, Active trends with the 24-hour caption, Total trends, and Last analysis with the exact timestamp as its caption.
 Render a two-panel grid below.
-The platform panel shows a labelled bar per platform with its label, count, and percentage.
+Each panel wrapper uses the class `panel` so tests can assert `aria-busy`.
+The platform panel heading is `Posts by platform`.
+Each platform row uses the class `platform-bar` and shows its label, count, and percentage.
+The trends panel heading is `Top trends`.
+The trends panel list uses the class `trend-list`.
 The trends panel shows the first 10 trends with rank, topic link, platform badge, category, mention count, and signal bar.
 Show the panel-level error state inside the affected panel only.
 Show a skeleton only when loading with no data.
-Show the empty state with a run-cycle action when the trend list is empty.
+Show the empty state titled `No trends yet` with a run-cycle action when the trend list is empty.
 Set `aria-busy` on each panel from its loading signal.
 
 - [ ] **Step 6: Style the dashboard layout**
@@ -1143,10 +1149,10 @@ git commit -m "feat: add the research dashboard page"
 
 - [ ] **Step 1: Write the failing TrendsPage tests**
 
-Create a route stub with `queryParamMap: subject.asObservable()`.
+Create a route stub with `queryParamMap` backed by a `BehaviorSubject<ParamMap>` seeded with `convertToParamMap({})` so tests can emit before or after component creation.
 Provide it with `{ provide: ActivatedRoute, useValue: route }`.
 Provide `provideRouter([])`.
-Spy on `TestBed.inject(Router).navigate` and resolve `true`.
+Spy on `TestBed.inject(Router).navigate` and resolve `true` with `mockReturnValue(Promise.resolve(true))`.
 Create the component and call `fixture.detectChanges()`.
 
 ```ts
@@ -1302,6 +1308,7 @@ On every emission, parse `page`, `platform`, `since`, and `sort` with the helper
 `size` is fixed at 20 and `direction` is fixed at `desc`.
 `load()` calls `api.getTrends` with `page`, `size`, `platform`, `since` omitted when `all`, `sort`, and `direction`.
 Use a request counter so an older response is ignored.
+Do not clear the previous `PageResponse` while a new request is in flight; keep the rows visible and set `loading` true so the table dims.
 On filter change, navigate with `queryParamsHandling: 'merge'` and `page: 0`.
 Platform `All platforms` sends `platform: null`.
 Time `All time` sends `since: null`.
@@ -1317,9 +1324,9 @@ The table columns are Trend, Category, Platform, Mentions, Signal, Detected, and
 The Trend cell shows the topic link plus a one-line summary with a `title` attribute.
 The Detected cell shows relative time with the exact timestamp in `title`.
 The open link uses `chevron-right` and an `aria-label` that includes the topic.
-Set the table wrapper `aria-busy` from `loading`.
+Set the table wrapper class `table-wrap` and its `aria-busy` from `loading`.
 Show the error state instead of the table when a request fails.
-Show the empty state with a Reset action when the result is empty.
+Show the empty state titled `No trends match these filters` with a Reset action when the result is empty.
 Render `Pagination` below the table with the result's page, size, total elements, and total pages.
 
 - [ ] **Step 5: Style the trends layout**
@@ -1357,7 +1364,7 @@ git commit -m "feat: add the filterable trends page"
 
 - [ ] **Step 1: Write the failing TrendDetailPage tests**
 
-Provide a route stub with a `paramMap` subject.
+Provide a route stub with `paramMap` backed by a `BehaviorSubject<ParamMap>` seeded with `convertToParamMap({ id: '1' })` so tests can emit before or after component creation.
 Provide `provideRouter([])`.
 
 ```ts
@@ -1440,11 +1447,11 @@ Render the topic, category badge, platform badge, detected time, mention count, 
 Render the summary and a "Why it is trending" panel with the reasoning.
 Render a side definition list with signal, mentions, category, platform, detected time, and analysis id when present.
 Render the related posts section.
-Each related post shows a title link with `target="_blank"` and `rel="noopener noreferrer"`, platform, `r/{{ subReddit }}` when present, author, score, comments, posted time, and scraped time.
-Show the empty related-post message when the list is empty.
+Each related post wrapper uses the class `related-post` and shows a title link with `target="_blank"` and `rel="noopener noreferrer"`, platform, `r/{{ subReddit }}` when present, author, score, comments, posted time, and scraped time.
+When the list is empty, show the exact message `No related posts were resolved for this trend.`.
 Show a skeleton while loading.
 Show the error state with Retry for non-404 errors.
-Show a dedicated "Trend not found" empty state with a back-to-trends action for 404 and invalid ids.
+Show a dedicated `Trend not found` empty state with a back-to-trends action for 404 and invalid ids.
 
 - [ ] **Step 5: Style the detail layout**
 
@@ -1576,12 +1583,14 @@ Expected: FAIL because the component does not exist.
 
 - [ ] **Step 3: Implement scrape state**
 
+Load stats once on `ngOnInit`.
 Subscribe to `route.queryParamMap` with `takeUntilDestroyed`.
 Parse `platform` and `page`.
-On every emission, load stats and posts.
+On every query emission, load posts.
 Posts use `{ page, size: 20, platform, sort: 'scrapedAt', direction: 'desc' }` with `platform` omitted when absent.
 Keep `stats`, `posts`, `statsLoading`, `postsLoading`, `statsError`, `postsError`, and `lastUpdated` signals.
 Use independent request counters for stats and posts and ignore superseded responses.
+Do not clear the previous posts while a new request is in flight; keep the rows visible and set `postsLoading` true so the table dims.
 On a successful run cycle, refresh both stats and posts.
 Filter changes navigate with `queryParamsHandling: 'merge'` and `page: 0`.
 Pagination sends the next page and uses `null` for page 0.
@@ -1598,7 +1607,7 @@ Render a `platform` filter above the recent posts table.
 The table columns are Title, Platform, Community, Score, Comments, Posted, and Scraped.
 The title links to the original post in a new tab with `rel="noopener noreferrer"`.
 The content preview is a one-line subtitle under the title when present.
-Show the posts empty state with a run-cycle action.
+Show the posts empty state titled `No posts have been scraped yet` with a run-cycle action.
 Show the stats error inside the status strip only.
 Render `Pagination` below the table.
 
