@@ -1,0 +1,130 @@
+<div class="dp">
+  <header class="dp__h">
+    <a routerLink="/trends" class="dp__b" aria-label="Back to trends">
+      <app-icon name="arrow-left"></app-icon>
+      <span>Back to trends</span>
+    </a>
+  </header>
+
+  @if (loading()) {
+    <section class="dp__s" aria-busy="true">
+      <div class="sk sk--t"></div>
+      <div class="sk sk--m"></div>
+      <div class="sk sk--m"></div>
+      <div class="sk sk--x"></div>
+      <div class="sk sk--x"></div>
+      <div class="sk sk--x"></div>
+      <div class="sk sk--p"></div>
+      <div class="sk sk--p"></div>
+      <div class="sk sk--p"></div>
+      <div class="sk sk--r"></div>
+      <div class="sk sk--r"></div>
+      <div class="sk sk--r"></div>
+    </section>
+  } @else if (notFound()) {
+    <app-empty-state title="Trend not found" message="The trend you are looking for does not exist or has been removed.">
+      <a routerLink="/trends" class="dp__b">
+        <app-icon name="arrow-left"></app-icon>
+        <span>Back to trends</span>
+      </a>
+    </app-empty-state>
+  } @else if (error()) {
+    <app-error-state [message]="error() ?? ''" [status]="errorStatus()" (retry)="retry()" />
+  } @else if (trend(); as t) {
+    <div class="dp__g">
+      <main class="dp__m">
+        <app-page-header [title]="t.topic" [subtitle]="formatDateTime(t.detectedAt)"></app-page-header>
+
+        <div class="dp__bd">
+          <span class="dp__cat">{{ t.category }}</span>
+          <app-platform-badge [platform]="t.primaryPlatform" />
+        </div>
+
+        <div class="dp__sg">
+          <app-signal-bar [percent]="t.signalPercent" />
+          <span class="dp__sgv">{{ t.signalPercent }}%</span>
+        </div>
+
+        <section class="dp__sec">
+          <h2>Summary</h2>
+          <p class="dp__sum">{{ t.summary }}</p>
+        </section>
+
+        <section class="dp__sec">
+          <h2>Why it is trending</h2>
+          <p class="dp__res">{{ t.reasoning }}</p>
+        </section>
+
+        <section class="dp__sec">
+          <h2>Related posts</h2>
+          @if (t.relatedPosts.length === 0) {
+            <p class="dp__emp">No related posts were resolved for this trend.</p>
+          } @else {
+            <div class="dp__rel">
+              @for (post of t.relatedPosts; track post.id) {
+                <article class="rp">
+                  <a class="rp__t" [href]="post.url" target="_blank" rel="noopener noreferrer">
+                    {{ post.title }}
+                    <app-icon name="external-link" [size]="14"></app-icon>
+                  </a>
+                  <dl class="rp__m">
+                    <dt>Platform</dt>
+                    <dd><app-platform-badge [platform]="post.platform" /></dd>
+                    @if (post.subReddit) {
+                      <dt>Community</dt>
+                      <dd>r/{{ post.subReddit }}</dd>
+                    }
+                    <dt>Author</dt>
+                    <dd>{{ post.author }}</dd>
+                    <dt>Score</dt>
+                    <dd>{{ formatNumber(post.score) }}</dd>
+                    <dt>Comments</dt>
+                    <dd>{{ formatNumber(post.commentCount) }}</dd>
+                    <dt>Posted</dt>
+                    <dd>{{ formatRelativeTime(post.postedAt) }}</dd>
+                    <dt>Scraped</dt>
+                    <dd>{{ formatRelativeTime(post.scrapedAt) }}</dd>
+                  </dl>
+                </article>
+              }
+            </div>
+          }
+          @if (unresolvedCount() > 0) {
+            <p class="dp__unr">{{ unresolvedCount() }} related post{{ unresolvedCount() === 1 ? '' : 's' }} could not be resolved.</p>
+          }
+        </section>
+      </main>
+
+      <aside class="dp__sd">
+        <dl class="dp__det">
+          <div>
+            <dt>Signal</dt>
+            <dd>{{ t.signalPercent }}%</dd>
+          </div>
+          <div>
+            <dt>Mentions</dt>
+            <dd>{{ formatNumber(t.mentionCount) }}</dd>
+          </div>
+          <div>
+            <dt>Category</dt>
+            <dd>{{ t.category }}</dd>
+          </div>
+          <div>
+            <dt>Platform</dt>
+            <dd>{{ formatPlatform(t.primaryPlatform) }}</dd>
+          </div>
+          <div>
+            <dt>Detected</dt>
+            <dd>{{ formatDateTime(t.detectedAt) }}</dd>
+          </div>
+          @if (t.analysisId !== null) {
+            <div>
+              <dt>Analysis ID</dt>
+              <dd>{{ t.analysisId }}</dd>
+            </div>
+          }
+        </dl>
+      </aside>
+    </div>
+  }
+</div>
