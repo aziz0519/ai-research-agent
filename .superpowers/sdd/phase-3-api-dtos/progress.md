@@ -20,3 +20,24 @@ Task 1: complete (commits d06a210, review clean - 9 tests passed)
 Task 2: complete (commits 867aed6, review clean - all tests passed)
 Task 3: complete (review clean - 11 tests passed)
 Task 4: complete (review clean - all tests passed)
+Ruling: Interpreted 'phase 5' as Task 5 (posts list endpoint) in the active Phase 3 plan because the ledger and plan show Tasks 1-4 complete and no separate Phase 5 plan exists. - Keeps execution on the approved plan. - Cost if wrong: small context mismatch; user can redirect.
+Task 5: CI (`.\mvnw.cmd -B verify`) failed - `PostgresRepositoryIT.derivedQueriesReturnExpectedRows`: "could not determine data type of parameter $3".
+Root cause: Hibernate expands a named parameter into separate JDBC placeholders per occurrence; the placeholder used only in `:param is null` is untyped, and Postgres rejects an untyped `LocalDateTime` null.
+Ruling: the spec mandates explicit JPQL (not Specifications), so keep JPQL and cast the timestamp parameter on the null-check occurrence: `cast(:scrapedAfter as LocalDateTime) is null` and `cast(:detectedAfter as LocalDateTime) is null`.
+The trend search has the same latent defect and is not exercised against Postgres, so fix both repositories and add Postgres IT coverage for trend search with null filters.
+Verified the cast fix locally against `postgres:17-alpine` before dispatching.
+Task 5: fix round 1/5 (1 addressed, 0 open - Postgres typed null parameter; commits 5d04fbd..ccbde94).
+Task 5: complete (commits 96589f7..ccbde94, review clean).
+Integration: remote `origin/feature/phase-3-api-dtos` gained CodeRabbit commit `b676cb2` (already merged to main via PR #20) that overlaps the trend repository and IT.
+Rebased Task 5 onto `b676cb2` and combined both fixes: kept CodeRabbit's removal of the hardcoded `ORDER BY` (pageable sorting), kept the typed-null cast, and kept both trend IT tests.
+Rebased SHAs: `5633552` (posts list), `a044754` (typed null fix); pushed as `b676cb2..a044754`.
+Post-rebase `.\mvnw.cmd -B verify`: 56 unit + 11 integration tests, BUILD SUCCESS.
+Task 6: dispatch (base a044754; stale plan note: Task 5 already removed /api/scrape/posts, so Task 6 only types the remaining responses).
+Task 6: complete (commit 9cbb97c, review clean - 60 tests passed).
+Task 6: minor (deferred): `ScrapeControllerTest.platformScrapeReturnsPostSummaries` asserts only fields the entity also exposes; add a negative assertion that entity-only fields are absent. Point the final whole-branch review at this.
+Task 7: already satisfied by CodeRabbit commit `b676cb2` (merged to main via PR #20) - prompt now includes `id=` markers and the relatedPostIds rule; `LlmAnalysisServiceTest` 7/7 pass. No separate commit needed.
+Task 8: dispatch (base 9cbb97c; add `spring.jpa.open-in-view: false` plus an Environment assertion).
+Task 8: complete (commit 331bf54, review clean).
+Task 9: complete (commit 57bc533; PostgresRepositoryIT has 11 tests, including null-platform trend search, `findLastScrapedAtByPlatform`, `findByExternalIdIn`, and post pagination totals/second page).
+Task 10: complete (commit pending; `TrendApiIT` passes via `-Dit.test=TrendApiIT verify`, 61 Surefire + 1 Failsafe test, BUILD SUCCESS).
+Task 5: minor (deferred): `PostControllerTest` invalid-parameter tests assert `message` but only the invalid-platform test asserts the full error shape (`status`, `path`); make error-shape assertions consistent. Point the final whole-branch review at this.
