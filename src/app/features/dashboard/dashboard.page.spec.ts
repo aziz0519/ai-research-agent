@@ -66,7 +66,7 @@ describe('DashboardPage', () => {
     expect(trendLink.getAttribute('href')).toBe('/trends/1');
   });
 
-  it('shows a stats error without hiding successful trends', async () => {
+  it('retries failed stats without reloading successful trends', async () => {
     api.getStats.mockReturnValue(throwError(() => new ApiRequestError(500, 'Stats down')));
     api.getTrends.mockReturnValue(of(pageResponse([trendSummary()])));
     const fixture = TestBed.createComponent(DashboardPageHost);
@@ -75,6 +75,48 @@ describe('DashboardPage', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Stats down');
     expect(text).toContain('Open source agent frameworks');
+
+    api.getStats.mockReturnValue(of(statsFixture));
+    (fixture.nativeElement.querySelector('app-error-state button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(api.getTrends).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('1,234');
+    expect(fixture.nativeElement.textContent).toContain('Open source agent frameworks');
+  });
+
+  it('shows loading until both initial requests fail, then allows a trends retry', () => {
+    const pendingTrends = new Subject<PageResponse<TrendSummary>>();
+    api.getStats.mockReturnValue(throwError(() => new ApiRequestError(500, 'Stats down')));
+    api.getTrends.mockReturnValueOnce(pendingTrends).mockReturnValue(of(pageResponse([trendSummary()])));
+    const fixture = TestBed.createComponent(DashboardPageHost);
+    fixture.detectChanges();
+    const subtitle = () => fixture.nativeElement.querySelector('.page-header__subtitle').textContent;
+    expect(subtitle()).toContain('Loading...');
+
+    pendingTrends.error(new ApiRequestError(500, 'Trends down'));
+    fixture.detectChanges();
+    expect(subtitle()).toContain('Dashboard data unavailable');
+    expect(fixture.nativeElement.textContent).not.toContain('No trends yet');
+
+    const retry = fixture.nativeElement.querySelectorAll('app-error-state button')[1] as HTMLButtonElement;
+    retry.click();
+    fixture.detectChanges();
+    expect(api.getStats).toHaveBeenCalledTimes(1);
+    expect(subtitle()).toContain('Last updated');
+  });
+
+  it('keeps existing trends visible after a failed refresh', () => {
+    api.getStats.mockReturnValue(of(statsFixture));
+    api.getTrends
+      .mockReturnValueOnce(of(pageResponse([trendSummary()])))
+      .mockReturnValue(throwError(() => new ApiRequestError(500, 'Trends down')));
+    const fixture = TestBed.createComponent(DashboardPageHost);
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.page-header__action') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Trends down');
+    expect(fixture.nativeElement.textContent).toContain('Open source agent frameworks');
   });
 
   it('renders a missing platform count as zero', async () => {

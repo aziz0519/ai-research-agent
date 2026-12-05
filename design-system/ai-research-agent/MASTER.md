@@ -138,13 +138,11 @@ Token files are master-level only; `--page` overrides do not emit tokens.
   border: 1px solid #E2E8F0;
   border-radius: 8px;
   font-size: 16px;
-  transition: border-color 200ms ease;
 }
 
 .input:focus {
-  border-color: #1E293B;
-  outline: none;
-  box-shadow: 0 0 0 3px #1E293B20;
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 ```
 

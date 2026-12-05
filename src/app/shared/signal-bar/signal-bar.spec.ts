@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { SignalBar } from './signal-bar';
 
 describe('SignalBar', () => {
-  it('renders the visible percentage and bar width', () => {
+  it('rounds the visible percentage and bar width', () => {
     const fixture = TestBed.createComponent(SignalBar);
-    fixture.componentRef.setInput('percent', 92);
+    fixture.componentRef.setInput('percent', 91.6);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('92%');
     const fill = fixture.nativeElement.querySelector('.signal-bar__fill') as HTMLElement;

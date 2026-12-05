@@ -132,8 +132,8 @@ describe('TrendsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('No trends match these filters');
   });
 
-  it('renders an error with the API message and status', async () => {
-    queryParams.next(convertToParamMap({}));
+  it('renders the API error and retries with the current filters', async () => {
+    queryParams.next(convertToParamMap({ page: '2', platform: 'REDDIT', since: '7d', sort: 'detectedAt' }));
     api.getTrends.mockReturnValue(throwError(() => new ApiRequestError(400, 'Invalid value')));
     const fixture = TestBed.createComponent(TrendsPageHost);
     fixture.detectChanges();
@@ -141,6 +141,13 @@ describe('TrendsPage', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('400');
     expect(text).toContain('Invalid value');
+
+    (fixture.nativeElement.querySelector('app-error-state button') as HTMLButtonElement).click();
+    expect(api.getTrends).toHaveBeenCalledTimes(2);
+    expect(api.getTrends).toHaveBeenLastCalledWith({
+      page: 2, size: 20, platform: 'REDDIT', since: '7d', sort: 'detectedAt', direction: 'desc',
+    });
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('keeps the table busy while a new page loads', async () => {
@@ -183,6 +190,22 @@ describe('TrendsPage', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Newest result');
     expect(fixture.nativeElement.textContent).not.toContain('Stale result');
+  });
+
+  it('returns from an out-of-range page without resetting filters', () => {
+    queryParams.next(convertToParamMap({ page: '9', platform: 'REDDIT' }));
+    api.getTrends.mockReturnValue(of(pageResponse([], { page: 9, size: 20, totalElements: 23, totalPages: 2 })));
+    const fixture = TestBed.createComponent(TrendsPageHost);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('No trends match these filters');
+    const previous = fixture.nativeElement.querySelector('app-pagination button[aria-label="Previous page"]') as HTMLButtonElement;
+    previous.click();
+    expect(router.navigate).toHaveBeenCalledWith([], {
+      relativeTo: route,
+      queryParams: { page: 1 },
+      queryParamsHandling: 'merge',
+    });
   });
 
   it('navigates to the next page', async () => {

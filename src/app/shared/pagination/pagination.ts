@@ -5,15 +5,19 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
   template: `
     <nav class="pagination" aria-label="Pagination">
       <span class="pagination__info">
-        {{ start }}-{{ end }} of {{ totalElements }}
+        @if (page >= totalPages && totalElements > 0) {
+          No results on this page ({{ totalElements }} total)
+        } @else {
+          {{ start }}-{{ end }} of {{ totalElements }}
+        }
       </span>
       <span class="pagination__pages">
         Page {{ page + 1 }} of {{ Math.max(1, totalPages) }}
       </span>
       <button
         class="pagination__btn"
-        [disabled]="page <= 0"
-        (click)="emitPage(page - 1)"
+        [disabled]="page <= 0 || totalPages === 0"
+        (click)="emitPage(Math.min(page - 1, totalPages - 1))"
         aria-label="Previous page"
       >
         Previous

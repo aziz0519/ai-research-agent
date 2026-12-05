@@ -23,7 +23,7 @@ export class SignalBar {
     if (this.percent === undefined || this.percent === null) {
       return 0;
     }
-    return Math.max(0, Math.min(100, this.percent));
+    return Math.max(0, Math.min(100, Math.round(this.percent)));
   }
 
   clampedWidth(): string {

@@ -35,8 +35,8 @@
 
 <div class="table-wrap" [attr.aria-busy]="loading()">
   @if (error()) {
-    <app-error-state [message]="error() ?? ''" [status]="errorStatus()"></app-error-state>
-  } @else if (!loading() && trends().length === 0) {
+    <app-error-state [message]="error() ?? ''" [status]="errorStatus()" (retry)="load()"></app-error-state>
+  } @else if (!loading() && totalElements() === 0) {
     <app-empty-state
       title="No trends match these filters"
       message="Try adjusting your filters or run a research cycle."
@@ -85,6 +85,8 @@
         }
       </tbody>
     </table>
+  }
+  @if (totalElements() > 0) {
     <app-pagination
       [page]="filters().page"
       [size]="20"

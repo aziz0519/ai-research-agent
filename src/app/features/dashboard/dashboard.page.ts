@@ -62,7 +62,7 @@ export class DashboardPage implements OnInit {
     this.loadTrends();
   }
 
-  private loadStats(): void {
+  protected loadStats(): void {
     this.statsLoading.set(true);
     this.statsError.set(null);
     const requestId = ++this.statsRequestId;
@@ -82,7 +82,7 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  private loadTrends(): void {
+  protected loadTrends(): void {
     this.trendsLoading.set(true);
     this.trendsError.set(null);
     const requestId = ++this.trendsRequestId;
