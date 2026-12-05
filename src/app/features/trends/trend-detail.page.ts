@@ -13,6 +13,12 @@ import { SignalBar } from '../../shared/signal-bar/signal-bar';
 import { Icon } from '../../shared/icon/icon';
 import { formatNumber, formatPlatform, formatRelativeTime, formatDateTime } from '../../core/format/format';
 
+function parseTrendId(value: string | null): number | null {
+  if (!value || /\D/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 @Component({
   selector: 'app-trend-detail-page',
   imports: [
@@ -50,10 +56,10 @@ export class TrendDetailPage implements OnInit {
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const idStr = params.get('id');
-      const id = idStr ? parseInt(idStr, 10) : NaN;
+      const id = parseTrendId(params.get('id'));
 
-      if (!Number.isInteger(id) || id <= 0) {
+      if (id === null) {
+        ++this.requestId;
         this.notFound.set(true);
         this.loading.set(false);
         this.trend.set(null);
@@ -96,9 +102,8 @@ export class TrendDetailPage implements OnInit {
   }
 
   protected retry(): void {
-    const idStr = this.route.snapshot.paramMap.get('id');
-    const id = idStr ? parseInt(idStr, 10) : NaN;
-    if (Number.isInteger(id) && id > 0) {
+    const id = parseTrendId(this.route.snapshot.paramMap.get('id'));
+    if (id !== null) {
       this.load(id);
     }
   }

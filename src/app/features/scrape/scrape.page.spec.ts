@@ -147,6 +147,63 @@ describe('ScrapePage', () => {
     expect(text).toContain('Retry');
   });
 
+  it('keeps the filter controls and selections during loading', async () => {
+    const pending = new Subject<PageResponse<PostSummary>>();
+    api.getStats.mockReturnValue(of(statsFixture));
+    api.getPosts.mockReturnValue(pending);
+    const fixture = TestBed.createComponent(ScrapePageHost);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const selects = Array.from(host.querySelectorAll<HTMLSelectElement>('.post-filters select'));
+    expect(selects.map((select) => select.value)).toEqual(['', 'all', 'scrapedAt', 'desc']);
+
+    for (const [index, value] of ['HACKERNEWS', '24h', 'score', 'asc'].entries()) {
+      const select = selects[index];
+      select.focus();
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(select);
+      expect(select.value).toBe(value);
+    }
+
+    expect(host.querySelector('.post-filters')?.closest('section')?.getAttribute('aria-busy')).toBe('true');
+    pending.next(pageResponse([]));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(selects.map((select) => select.value)).toEqual(['HACKERNEWS', '24h', 'score', 'asc']);
+
+    selects[0].value = '';
+    selects[0].dispatchEvent(new Event('change'));
+    expect(api.getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ platform: undefined }));
+  });
+
+  it('clears the previous page after a failure and retries the requested page', async () => {
+    api.getStats.mockReturnValue(of(statsFixture));
+    api.getPosts
+      .mockReturnValueOnce(of(pageResponse([postFixture], { totalElements: 25, totalPages: 2 })))
+      .mockReturnValueOnce(throwError(() => new ApiRequestError(500, 'Posts down')))
+      .mockReturnValueOnce(of(pageResponse([{ ...postFixture, title: 'Second page post' }], {
+        page: 1, totalElements: 25, totalPages: 2,
+      })));
+    const fixture = TestBed.createComponent(ScrapePageHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click();
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Posts down');
+    expect(host.textContent).not.toContain('Fixture post');
+    expect(host.querySelector('app-pagination')).toBeNull();
+
+    host.querySelector<HTMLButtonElement>('.error-state__retry')!.click();
+    fixture.detectChanges();
+    expect(api.getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+    expect(host.textContent).toContain('Second page post');
+  });
+
   it('runs a cycle and refreshes stats and posts', async () => {
     api.getStats.mockReturnValue(of(statsFixture));
     api.getPosts.mockReturnValue(of(pageResponse([postFixture])));

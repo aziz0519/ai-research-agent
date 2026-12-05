@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, ActivatedRoute, Router, convertToParamMap, ParamMap } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../../app.routes';
 import { of, throwError, Subject, BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { TrendDetailPage } from './trend-detail.page';
@@ -38,7 +40,7 @@ describe('TrendDetailPage', () => {
       getPosts: vi.fn(),
       runCycle: vi.fn(),
     };
-    route = { paramMap: params.asObservable() };
+    route = { paramMap: params.asObservable(), get snapshot() { return { paramMap: params.value }; } };
 
     TestBed.configureTestingModule({
       imports: [TrendDetailPageHost],
@@ -88,8 +90,8 @@ describe('TrendDetailPage', () => {
     expect(text).not.toContain('Retry');
   });
 
-  it('skips the request for an invalid id', async () => {
-    params.next(convertToParamMap({ id: 'abc' }));
+  it.each(['abc', '1.5', '12abc', '1\n', '0', '9007199254740992'])('skips the request for invalid id %j', async (id) => {
+    params.next(convertToParamMap({ id }));
     const fixture = TestBed.createComponent(TrendDetailPageHost);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -130,5 +132,45 @@ describe('TrendDetailPage', () => {
     expect(text).toContain('500');
     expect(text).toContain('Server error');
     expect(text).toContain('Retry');
+
+    api.getTrend.mockReturnValue(of(trendDetailFixture));
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.error-state__retry')!.click();
+    fixture.detectChanges();
+    expect(api.getTrend).toHaveBeenCalledTimes(2);
+    expect(api.getTrend).toHaveBeenLastCalledWith(1);
+    expect(fixture.nativeElement.textContent).toContain(trendDetailFixture.topic);
+  });
+
+  it('ignores a pending response when the route changes to an invalid ID', () => {
+    const pending = new Subject<TrendDetail>();
+    api.getTrend.mockReturnValue(pending);
+    const fixture = TestBed.createComponent(TrendDetailPageHost);
+    fixture.detectChanges();
+
+    params.next(convertToParamMap({ id: '1.5' }));
+    pending.next(trendDetailFixture);
+    fixture.detectChanges();
+    expect(api.getTrend).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Trend not found');
+    expect(fixture.nativeElement.textContent).not.toContain(trendDetailFixture.topic);
+  });
+});
+
+describe('Trend detail back links', () => {
+  it.each([0, 1])('returns to the trends list from the not-found page using link %i', async (index) => {
+    const trend = trendSummary();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        { provide: ApiService, useValue: { getTrends: () => of(pageResponse([trend])) } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/trends/invalid');
+    const links = harness.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('a[href="/trends"]');
+    expect(links).toHaveLength(2);
+    links[index].click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/trends');
+    expect(harness.routeNativeElement?.textContent).toContain(trend.topic);
   });
 });

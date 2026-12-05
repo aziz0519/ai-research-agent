@@ -92,30 +92,30 @@
 <section class="panel" [attr.aria-busy]="postsLoading()">
   <h2>Recent posts</h2>
 
-  <div class="post-filters" *ngIf="!postsLoading()">
+  <div class="post-filters">
     <label class="post-filters__item">
       <span>Platform</span>
-      <select [value]="platformFilter() ?? ''" (change)="onPlatformChange($event)">
-        <option value="">All</option>
-        <option *ngFor="let p of PLATFORMS" [value]="p">{{ formatPlatform(p) }}</option>
+      <select (change)="onPlatformChange($event)">
+        <option value="" [selected]="platformFilter() === null">All</option>
+        <option *ngFor="let p of PLATFORMS" [value]="p" [selected]="platformFilter() === p">{{ formatPlatform(p) }}</option>
       </select>
     </label>
     <label class="post-filters__item">
       <span>Since</span>
-      <select [value]="sinceFilter()" (change)="onSinceChange($event)">
-        <option *ngFor="let s of SinceOptions" [value]="s">{{ s }}</option>
+      <select (change)="onSinceChange($event)">
+        <option *ngFor="let s of SinceOptions" [value]="s" [selected]="sinceFilter() === s">{{ s }}</option>
       </select>
     </label>
     <label class="post-filters__item">
       <span>Sort</span>
-      <select [value]="sortFilter()" (change)="onSortChange($event)">
-        <option *ngFor="let s of SortOptions" [value]="s">{{ s }}</option>
+      <select (change)="onSortChange($event)">
+        <option *ngFor="let s of SortOptions" [value]="s" [selected]="sortFilter() === s">{{ s }}</option>
       </select>
     </label>
     <label class="post-filters__item">
       <span>Direction</span>
-      <select [value]="directionFilter()" (change)="onDirectionChange($event)">
-        <option *ngFor="let d of DirectionOptions" [value]="d">{{ d }}</option>
+      <select (change)="onDirectionChange($event)">
+        <option *ngFor="let d of DirectionOptions" [value]="d" [selected]="directionFilter() === d">{{ d }}</option>
       </select>
     </label>
   </div>

@@ -116,6 +116,9 @@ export class ScrapePage implements OnInit {
       },
       error: (err) => {
         if (requestId !== this.postsRequestId) return;
+        this.posts.set([]);
+        this.totalElements.set(0);
+        this.totalPages.set(0);
         this.postsError.set(err.message);
         this.postsErrorStatus.set(err.status ?? null);
         this.postsLoading.set(false);
@@ -137,7 +140,7 @@ export class ScrapePage implements OnInit {
 
   protected onPlatformChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    this.platformFilter.set(value as Platform | null);
+    this.platformFilter.set((value || null) as Platform | null);
     this.onFilterChange();
   }
 
