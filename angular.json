@@ -26,6 +26,12 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource/fira-sans/400.css",
+              "node_modules/@fontsource/fira-sans/500.css",
+              "node_modules/@fontsource/fira-sans/600.css",
+              "node_modules/@fontsource/fira-sans/700.css",
+              "node_modules/@fontsource/fira-code/400.css",
+              "node_modules/@fontsource/fira-code/600.css",
               "src/styles.css"
             ]
           },
@@ -55,6 +61,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "ai-research-agent:build:production"

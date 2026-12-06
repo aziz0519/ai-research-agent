@@ -1,6 +1,12 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  {
+    path: 'dashboard',
+    title: 'Dashboard | AI Research Agent',
+    loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+  },
   {
     path: 'dashboard',
     title: 'Dashboard',
@@ -8,11 +14,12 @@ export const routes: Routes = [
   },
   {
     path: 'trends',
-    title: 'Trends',
+    title: 'Trends | AI Research Agent',
     loadComponent: () => import('./features/trends/trends.page').then((m) => m.TrendsPage),
   },
   {
     path: 'trends/:id',
+    title: 'Trend | AI Research Agent',
     loadComponent: () => import('./features/trends/trend-detail.page').then((m) => m.TrendDetailPage),
   },
   {

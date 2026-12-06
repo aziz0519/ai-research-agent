@@ -85,3 +85,20 @@ Task 5: complete (commits 980821f..c734363, tests: npm test -- --watch=false -> 
 Task 6: complete (commits c734363..e7f6481, tests: npm test -- --watch=false -> 46 passed).
 
 Task 7: complete (commits e7f6481..56d3b95, tests: npm test -- --watch=false -> 55 passed).
+
+Task 8: complete (commit ffcf67e, tests: npm test -- --watch=false -> 76 passed).
+- Deferred minor: the route test stubs use a seeded `BehaviorSubject<ParamMap>` per R2.
+
+Task 9: complete (commit ffcf67e, tests: npm test -- --watch=false -> 76 passed).
+- Deferred minor: error status is captured per request so the error state can show the HTTP code.
+
+Task 10: complete (commit a8a7e4c, rebased onto f4d97bf, tests: npm test -- --watch=false -> 88 passed, build clean with no budget warnings).
+- The remote CodeRabbit commit f4d97bf rewrote `scrape.page.css` against the template classes (`.panel`, `.platform-card`, `.post-table`), so the rebase kept that version instead of the equivalent local rewrite.
+- The auto-merge of `app.routes.ts` produced a duplicate `trends` route; 68c8498 removes it so the six-route test still holds.
+- Dev server booted and `/api/stats` was proxied to `localhost:8080` (ECONNREFUSED with no backend), which confirms the proxy path.
+
+Task 11: complete (commit c0bd61a, tests: npm test -- --watch=false -> 88 passed, build clean).
+- Seed SQL matches the `V1__baseline.sql` columns and reseeds the identity sequences.
+- README now documents the backend, the frontend workflow, the `:4200` proxy, the gates, and the seed data.
+- Skipped: the browser pass and run-cycle check need a running Postgres and a real `OPENAI_API_KEY`, and neither is available in this environment.
+  Component tests cover the loading, empty, error, and not-found states instead.

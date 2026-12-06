@@ -1,5 +1,4 @@
-@import '../design-system/ai-research-agent/tokens.css';
-
+/* Design tokens. The page stylesheets use two vocabularies; both are defined here. */
 :root {
   --color-bg: #0e0e10;
   --color-surface: #171719;
