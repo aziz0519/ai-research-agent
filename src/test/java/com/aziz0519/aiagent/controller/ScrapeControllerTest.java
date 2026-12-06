@@ -1,7 +1,6 @@
 package com.aziz0519.aiagent.controller;
 
 import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,11 +16,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.aziz0519.aiagent.dto.RunCycleResponse;
+import com.aziz0519.aiagent.exception.BadRequestException;
 import com.aziz0519.aiagent.model.Platform;
 import com.aziz0519.aiagent.model.ScrapedPost;
-import com.aziz0519.aiagent.model.TrendAnalysis;
-import com.aziz0519.aiagent.repository.ScrapedPostRepository;
-import com.aziz0519.aiagent.service.LlmAnalysisService;
+import com.aziz0519.aiagent.service.ResearchCycleService;
 import com.aziz0519.aiagent.service.ScrapingOrchestrator;
 
 @WebMvcTest(ScrapeController.class)
@@ -30,13 +29,12 @@ class ScrapeControllerTest {
     @Autowired MockMvc mockMvc;
 
     @MockitoBean ScrapingOrchestrator orchestrator;
-    @MockitoBean LlmAnalysisService analysisService;
-    @MockitoBean ScrapedPostRepository postRepository;
+    @MockitoBean ResearchCycleService cycleService;
 
     @Test
     void runReturnsNullAnalysisIdWhenNothingWasAnalyzed() throws Exception {
-        when(orchestrator.scrapeAll()).thenReturn(Map.of(Platform.REDDIT, 3));
-        when(postRepository.findAllByScrapedAtAfterOrderByScoreDesc(any())).thenReturn(List.of());
+        when(cycleService.runCycle())
+            .thenReturn(new RunCycleResponse(Map.of(Platform.REDDIT, 3), 0, null));
 
         mockMvc.perform(post("/api/scrape/run"))
             .andExpect(status().isOk())
@@ -47,16 +45,23 @@ class ScrapeControllerTest {
 
     @Test
     void runReturnsTheAnalysisId() throws Exception {
-        ScrapedPost post = scrapedPost(1L, "abc", Platform.REDDIT);
-        when(orchestrator.scrapeAll()).thenReturn(Map.of(Platform.REDDIT, 1));
-        when(postRepository.findAllByScrapedAtAfterOrderByScoreDesc(any())).thenReturn(List.of(post));
-        when(analysisService.analyze(List.of(post)))
-            .thenReturn(TrendAnalysis.builder().id(12L).rawAnalysis("raw").build());
+        when(cycleService.runCycle())
+            .thenReturn(new RunCycleResponse(Map.of(Platform.REDDIT, 1), 1, 12L));
 
         mockMvc.perform(post("/api/scrape/run"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.analyzedPosts").value(1))
             .andExpect(jsonPath("$.analysisId").value(12));
+    }
+
+    @Test
+    void runReturnsBadRequestWhenACycleIsAlreadyRunning() throws Exception {
+        when(cycleService.runCycle())
+            .thenThrow(new BadRequestException("A research cycle is already running"));
+
+        mockMvc.perform(post("/api/scrape/run"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("A research cycle is already running"));
     }
 
     @Test

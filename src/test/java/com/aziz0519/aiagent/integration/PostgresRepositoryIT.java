@@ -86,7 +86,7 @@ class PostgresRepositoryIT {
         assertThat(postRepository.search(null, LocalDateTime.of(2026, 1, 1, 12, 0), byScrapedAt).getContent())
             .extracting(ScrapedPost::getExternalId)
             .containsExactly("c", "b");
-        assertThat(postRepository.findAllByScrapedAtAfterOrderByScoreDesc(
+        assertThat(postRepository.findAllByScrapedAtGreaterThanEqualOrderByScoreDesc(
                 LocalDateTime.of(2026, 1, 1, 12, 0)))
             .extracting(ScrapedPost::getExternalId)
             .containsExactly("b", "c");

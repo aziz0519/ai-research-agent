@@ -34,7 +34,7 @@ public interface ScrapedPostRepository extends JpaRepository<ScrapedPost, Long> 
         LocalDateTime getLastScrapedAt();
     }
 
-    List<ScrapedPost> findAllByScrapedAtAfterOrderByScoreDesc(LocalDateTime scrapedAt);
+    List<ScrapedPost> findAllByScrapedAtGreaterThanEqualOrderByScoreDesc(LocalDateTime scrapedAt);
 
     @Query("""
         select p from ScrapedPost p
