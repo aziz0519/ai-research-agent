@@ -1,124 +1,84 @@
-<app-page-header
-  title="Scrape status"
-  [subtitle]="lastUpdated() ? ('Last updated ' + formatRelativeTime(lastUpdated()!.toISOString())) : (statsLoading() || postsLoading() ? 'Loading...' : 'Scrape data unavailable')"
->
-  <button class="page-header__action" (click)="refresh()" type="button">
-    Refresh
-  </button>
-  <app-run-cycle-button></app-run-cycle-button>
-</app-page-header>
+<app-page-header title="Scrape Status" subtitle="Manually trigger scraping and browse recent posts"></app-page-header>
+
+<section class="scrape-actions" aria-label="Scrape actions">
+  <h2>ACTIONS</h2>
+  <div class="scrape-actions__buttons">
+    <app-run-cycle-button label="Run Full Cycle" [disabled]="scrapingPlatform() !== null"></app-run-cycle-button>
+    @for (platform of PLATFORMS; track platform) {
+      <button
+        class="scrape-platform-button"
+        [disabled]="!canScrape(platform) || runCycle.running() || scrapingPlatform() !== null"
+        [attr.aria-busy]="scrapingPlatform() === platform"
+        (click)="scrapePlatform(platform)"
+        type="button"
+      >
+        <span class="scrape-platform-icon" [attr.data-platform]="platform" aria-hidden="true">
+          {{ platform === 'REDDIT' ? 'r' : platform === 'HACKERNEWS' ? 'Y' : 'P' }}
+        </span>
+        <span>{{ scrapingPlatform() === platform ? 'Scraping...' : 'Scrape ' + formatPlatform(platform) }}</span>
+      </button>
+    }
+  </div>
+  @if (scrapeFeedback()) {
+    <p class="scrape-actions__feedback" role="status">{{ scrapeFeedback() }}</p>
+  }
+  @if (scrapeError()) {
+    <p class="scrape-actions__error" role="alert">{{ scrapeError() }}</p>
+  }
+</section>
 
 <app-run-cycle-panel></app-run-cycle-panel>
 
-<div class="panel-grid">
-  <section class="panel" [attr.aria-busy]="statsLoading()">
-    <h2>Last analysis</h2>
-    <app-error-state *ngIf="statsError()" [message]="statsError() ?? ''" [status]="statsErrorStatus()" (retry)="loadStats()"></app-error-state>
-    <div class="analysis-info" *ngIf="!statsLoading() || stats(); else statsSkeleton">
-      <dl class="analysis-info__list">
-        <div>
-          <dt>Relative</dt>
-          <dd>{{ lastAnalysisLabel() }}</dd>
-        </div>
-        <div>
-          <dt>Exact</dt>
-          <dd>{{ lastAnalysisExact() }}</dd>
-        </div>
-      </dl>
-    </div>
-    <ng-template #statsSkeleton>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-    </ng-template>
-  </section>
-
-  <section class="panel" [attr.aria-busy]="statsLoading()">
-    <h2>Last scraped by platform</h2>
-    <app-error-state *ngIf="statsError()" [message]="statsError() ?? ''" [status]="statsErrorStatus()" (retry)="loadStats()"></app-error-state>
-    <div class="platform-scraped" *ngIf="!statsLoading() || stats(); else statsSkeleton2">
-      <div class="platform-scraped__row" *ngFor="let row of lastScrapedLabels()">
-        <app-platform-badge [platform]="row.platform"></app-platform-badge>
-        <dl class="platform-scraped__meta">
-          <div>
-            <dt>Relative</dt>
-            <dd>{{ row.label }}</dd>
-          </div>
-          <div>
-            <dt>Exact</dt>
-            <dd>{{ row.exact }}</dd>
-          </div>
-        </dl>
-      </div>
-    </div>
-    <ng-template #statsSkeleton2>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-    </ng-template>
-  </section>
-</div>
-
-<div class="panel-grid">
-  <section class="panel" [attr.aria-busy]="statsLoading()">
-    <h2>Platform cards</h2>
-    <app-error-state *ngIf="statsError()" [message]="statsError() ?? ''" [status]="statsErrorStatus()" (retry)="loadStats()"></app-error-state>
-    <div class="platform-cards" *ngIf="!statsLoading() || stats(); else statsSkeleton3">
-      <article class="platform-card" *ngFor="let row of platformRows()">
-        <div class="platform-card__header">
-          <app-platform-badge [platform]="row.platform"></app-platform-badge>
-          <span class="platform-card__count">{{ formatNumber(row.count) }}</span>
-        </div>
-        @if (row.lastScraped) {
-          <div class="platform-card__last">
-            <span class="platform-card__label">Last scraped</span>
-            <span class="platform-card__value">{{ formatRelativeTime(row.lastScraped) }}</span>
-          </div>
-        } @else {
-          <div class="platform-card__last">
-            <span class="platform-card__label">Last scraped</span>
-            <span class="platform-card__value">Never</span>
-          </div>
-        }
-      </article>
-    </div>
-    <ng-template #statsSkeleton3>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-    </ng-template>
-  </section>
-</div>
-
-<section class="panel" [attr.aria-busy]="postsLoading()">
-  <h2>Recent posts</h2>
-
-  <div class="post-filters">
-    <label class="post-filters__item">
-      <span>Platform</span>
-      <select (change)="onPlatformChange($event)">
-        <option value="" [selected]="platformFilter() === null">All</option>
-        <option *ngFor="let p of PLATFORMS" [value]="p" [selected]="platformFilter() === p">{{ formatPlatform(p) }}</option>
-      </select>
-    </label>
-    <label class="post-filters__item">
-      <span>Since</span>
-      <select (change)="onSinceChange($event)">
-        <option *ngFor="let s of SinceOptions" [value]="s" [selected]="sinceFilter() === s">{{ s }}</option>
-      </select>
-    </label>
-    <label class="post-filters__item">
-      <span>Sort</span>
-      <select (change)="onSortChange($event)">
-        <option *ngFor="let s of SortOptions" [value]="s" [selected]="sortFilter() === s">{{ s }}</option>
-      </select>
-    </label>
-    <label class="post-filters__item">
-      <span>Direction</span>
-      <select (change)="onDirectionChange($event)">
-        <option *ngFor="let d of DirectionOptions" [value]="d" [selected]="directionFilter() === d">{{ d }}</option>
-      </select>
-    </label>
+<section class="recent-posts" [attr.aria-busy]="postsLoading()">
+  <div class="platform-tabs" role="group" aria-label="Filter posts by platform">
+    <button
+      class="platform-tab"
+      [class.platform-tab--active]="platformFilter() === null"
+      [attr.aria-pressed]="platformFilter() === null"
+      (click)="onPlatformTabChange(null)"
+      type="button"
+    >
+      All
+    </button>
+    @for (platform of PLATFORMS; track platform) {
+      <button
+        class="platform-tab"
+        [class.platform-tab--active]="platformFilter() === platform"
+        [attr.aria-pressed]="platformFilter() === platform"
+        (click)="onPlatformTabChange(platform)"
+        type="button"
+      >
+          <span class="scrape-platform-icon" [attr.data-platform]="platform" aria-hidden="true">
+            {{ platform === 'REDDIT' ? 'r' : platform === 'HACKERNEWS' ? 'Y' : 'P' }}
+          </span>
+        <span>{{ formatPlatform(platform) }}</span>
+      </button>
+    }
   </div>
+
+  <details class="post-filters">
+    <summary>More filters</summary>
+    <div class="post-filters__controls">
+      <label class="post-filters__item">
+        <span>Since</span>
+        <select (change)="onSinceChange($event)">
+          <option *ngFor="let s of SinceOptions" [value]="s" [selected]="sinceFilter() === s">{{ s }}</option>
+        </select>
+      </label>
+      <label class="post-filters__item">
+        <span>Sort</span>
+        <select (change)="onSortChange($event)">
+          <option *ngFor="let s of SortOptions" [value]="s" [selected]="sortFilter() === s">{{ s }}</option>
+        </select>
+      </label>
+      <label class="post-filters__item">
+        <span>Direction</span>
+        <select (change)="onDirectionChange($event)">
+          <option *ngFor="let d of DirectionOptions" [value]="d" [selected]="directionFilter() === d">{{ d }}</option>
+        </select>
+      </label>
+    </div>
+  </details>
 
   <app-error-state *ngIf="postsError()" [message]="postsError() ?? ''" [status]="postsErrorStatus()" (retry)="loadPosts()"></app-error-state>
 
@@ -154,21 +114,29 @@
       </tbody>
     </table>
     <ng-template #emptyPosts>
-      <app-empty-state
-        *ngIf="!postsError()"
-        title="No posts found"
-        message="Run a research cycle to scrape posts, or adjust filters."
-      >
-        <button class="empty-state__action-btn" (click)="runCycle.start()" type="button">Run research cycle</button>
-      </app-empty-state>
+      <div class="posts-empty">
+        <app-empty-state
+          *ngIf="!postsError()"
+          title="No posts to display"
+          message="Run a research cycle to collect recent posts."
+        >
+          <button
+            class="empty-state__action-btn"
+            [disabled]="runCycle.running() || scrapingPlatform() !== null"
+            (click)="runCycle.start()"
+            type="button"
+          >Run research cycle</button>
+        </app-empty-state>
+      </div>
     </ng-template>
   </div>
   <ng-template #postsSkeleton>
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
-    <div class="skeleton"></div>
+    <div class="posts-skeleton">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
   </ng-template>
 
   <app-pagination

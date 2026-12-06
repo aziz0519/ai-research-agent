@@ -7,10 +7,9 @@ import { of, throwError, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { ScrapePage } from './scrape.page';
 import { ApiService } from '../../core/api/api.service';
-import { RunCycleService } from '../../shared/run-cycle/run-cycle.service';
-import { StatsResponse, PostSummary, RunCycleResponse, PageResponse, Platform, PostQuery } from '../../core/api/api.models';
+import { PostSummary, PageResponse } from '../../core/api/api.models';
 import { ApiRequestError } from '../../core/api/api-error';
-import { statsFixture, postFixture, runCycleFixture, pageResponse } from '../../testing/fixtures';
+import { postFixture, runCycleFixture, pageResponse } from '../../testing/fixtures';
 
 @Component({
   imports: [ScrapePage],
@@ -20,20 +19,16 @@ class ScrapePageHost {}
 
 describe('ScrapePage', () => {
   let api: {
-    getStats: ReturnType<typeof vi.fn>;
     getPosts: ReturnType<typeof vi.fn>;
     runCycle: ReturnType<typeof vi.fn>;
-    getTrend: ReturnType<typeof vi.fn>;
-    getTrends: ReturnType<typeof vi.fn>;
+    scrapePlatform: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     api = {
-      getStats: vi.fn(),
       getPosts: vi.fn(),
       runCycle: vi.fn(),
-      getTrend: vi.fn(),
-      getTrends: vi.fn(),
+      scrapePlatform: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -47,40 +42,31 @@ describe('ScrapePage', () => {
     });
   });
 
-  it('renders stats, platform cards, and recent posts', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
+  it('renders scrape actions, platform tabs, and recent posts', async () => {
     api.getPosts.mockReturnValue(of(pageResponse([postFixture])));
     const fixture = TestBed.createComponent(ScrapePageHost);
     fixture.detectChanges();
     await fixture.whenStable();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Last analysis');
-    expect(text).toContain('Last scraped by platform');
-    expect(text).toContain('Platform cards');
-    expect(text).toContain('Recent posts');
-    expect(text).toContain('Fixture post');
-    expect(text).toContain('Reddit');
-    expect(text).toContain('programming');
-    expect(text).toContain('420');
-    expect(text).toContain('38');
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Run Full Cycle');
+    expect(host.textContent).toContain('Scrape Reddit');
+    expect(host.textContent).toContain('Scrape Hacker News');
+    expect(host.textContent).toContain('Scrape Product Hunt');
+    expect(host.textContent).toContain('Fixture post');
+    expect(host.textContent).toContain('programming');
+    expect(host.querySelectorAll('.platform-tab')).toHaveLength(4);
+
+    const [reddit, hackerNews, productHunt] = host.querySelectorAll<HTMLButtonElement>('.scrape-platform-button');
+    expect(reddit.disabled).toBe(false);
+    for (const action of [hackerNews, productHunt]) {
+      expect(action.disabled).toBe(true);
+      action.click();
+    }
+    expect(api.scrapePlatform).not.toHaveBeenCalled();
   });
 
-  it('renders platform cards with zero counts for missing platforms', async () => {
-    api.getStats.mockReturnValue(
-      of({ ...statsFixture, postsByPlatform: { REDDIT: 5 } as StatsResponse['postsByPlatform'] }),
-    );
-    api.getPosts.mockReturnValue(of(pageResponse([])));
-    const fixture = TestBed.createComponent(ScrapePageHost);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Hacker News');
-    expect(text).toContain('Product Hunt');
-    expect(text).toContain('0');
-  });
-
-  it('filters posts by platform when select changes', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
+  it('filters posts with the platform tabs', async () => {
     api.getPosts
       .mockReturnValueOnce(of(pageResponse([postFixture])))
       .mockReturnValueOnce(of(pageResponse([])));
@@ -88,19 +74,15 @@ describe('ScrapePage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const platformSelect = fixture.nativeElement.querySelector('.post-filters select') as HTMLSelectElement;
-    platformSelect.value = 'HACKERNEWS';
-    platformSelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    await fixture.whenStable();
+    (fixture.nativeElement.querySelectorAll('.platform-tab')[2] as HTMLButtonElement).click();
 
     expect(api.getPosts).toHaveBeenCalledTimes(2);
-    const lastCall = api.getPosts.mock.calls[1][0] as PostQuery;
-    expect(lastCall.platform).toBe('HACKERNEWS');
+    expect(api.getPosts.mock.calls[1][0]).toEqual(expect.objectContaining({ platform: 'HACKERNEWS', page: 0 }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No posts to display');
   });
 
-  it('resets page to 0 when filter changes', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
+  it('resets paging when advanced filters change', async () => {
     api.getPosts
       .mockReturnValueOnce(of(pageResponse([postFixture], { page: 1, totalPages: 2, totalElements: 40 })))
       .mockReturnValueOnce(of(pageResponse([postFixture], { page: 1, totalPages: 2, totalElements: 40 })))
@@ -109,144 +91,126 @@ describe('ScrapePage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const nextBtn = fixture.nativeElement.querySelector('.pagination__btn[aria-label="Next page"]') as HTMLButtonElement;
-    expect(nextBtn).not.toBeNull();
-    nextBtn.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const sinceSelect = fixture.nativeElement.querySelectorAll('.post-filters select')[1] as HTMLSelectElement;
+    (fixture.nativeElement.querySelector('[aria-label="Next page"]') as HTMLButtonElement).click();
+    const sinceSelect = fixture.nativeElement.querySelector('.post-filters select') as HTMLSelectElement;
     sinceSelect.value = '24h';
     sinceSelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    await fixture.whenStable();
 
-    const lastCall = api.getPosts.mock.calls[2][0] as PostQuery;
-    expect(lastCall.page).toBe(0);
+    expect(api.getPosts.mock.calls[2][0]).toEqual(expect.objectContaining({ page: 0, since: '24h' }));
   });
 
-  it('shows loading state for posts', () => {
-    const pendingPosts = new Subject<PageResponse<PostSummary>>();
-    api.getStats.mockReturnValue(of(statsFixture));
-    api.getPosts.mockReturnValue(pendingPosts.asObservable());
-    const fixture = TestBed.createComponent(ScrapePageHost);
-    fixture.detectChanges();
-    const skeleton = fixture.nativeElement.querySelector('section[aria-busy="true"] .skeleton');
-    expect(skeleton).not.toBeNull();
-  });
-
-  it('shows error state for failed posts load', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
-    api.getPosts.mockReturnValue(throwError(() => new ApiRequestError(500, 'Posts down')));
-    const fixture = TestBed.createComponent(ScrapePageHost);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('500');
-    expect(text).toContain('Posts down');
-    expect(text).toContain('Retry');
-  });
-
-  it('keeps the filter controls and selections during loading', async () => {
+  it('keeps post controls available while the list loads', () => {
     const pending = new Subject<PageResponse<PostSummary>>();
-    api.getStats.mockReturnValue(of(statsFixture));
-    api.getPosts.mockReturnValue(pending);
+    api.getPosts.mockReturnValue(pending.asObservable());
     const fixture = TestBed.createComponent(ScrapePageHost);
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
-    const selects = Array.from(host.querySelectorAll<HTMLSelectElement>('.post-filters select'));
-    expect(selects.map((select) => select.value)).toEqual(['', 'all', 'scrapedAt', 'desc']);
-
-    for (const [index, value] of ['HACKERNEWS', '24h', 'score', 'asc'].entries()) {
-      const select = selects[index];
-      select.focus();
-      select.value = value;
-      select.dispatchEvent(new Event('change'));
-      fixture.detectChanges();
-      expect(document.activeElement).toBe(select);
-      expect(select.value).toBe(value);
-    }
-
-    expect(host.querySelector('.post-filters')?.closest('section')?.getAttribute('aria-busy')).toBe('true');
-    pending.next(pageResponse([]));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(selects.map((select) => select.value)).toEqual(['HACKERNEWS', '24h', 'score', 'asc']);
-
-    selects[0].value = '';
-    selects[0].dispatchEvent(new Event('change'));
-    expect(api.getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ platform: undefined }));
+    expect(host.querySelector('.recent-posts')?.getAttribute('aria-busy')).toBe('true');
+    expect(host.querySelectorAll('.platform-tab')).toHaveLength(4);
+    expect(host.querySelector('.posts-skeleton')).not.toBeNull();
   });
 
-  it('clears the previous page after a failure and retries the requested page', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
+  it('shows and retries a post-load error', async () => {
     api.getPosts
-      .mockReturnValueOnce(of(pageResponse([postFixture], { totalElements: 25, totalPages: 2 })))
       .mockReturnValueOnce(throwError(() => new ApiRequestError(500, 'Posts down')))
-      .mockReturnValueOnce(of(pageResponse([{ ...postFixture, title: 'Second page post' }], {
-        page: 1, totalElements: 25, totalPages: 2,
-      })));
+      .mockReturnValueOnce(of(pageResponse([{ ...postFixture, title: 'Recovered post' }])));
     const fixture = TestBed.createComponent(ScrapePageHost);
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const host = fixture.nativeElement as HTMLElement;
-    host.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!.click();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Posts down');
+    (fixture.nativeElement.querySelector('.error-state__retry') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(host.textContent).toContain('Posts down');
-    expect(host.textContent).not.toContain('Fixture post');
-    expect(host.querySelector('app-pagination')).toBeNull();
-
-    host.querySelector<HTMLButtonElement>('.error-state__retry')!.click();
-    fixture.detectChanges();
-    expect(api.getPosts).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
-    expect(host.textContent).toContain('Second page post');
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Recovered post');
   });
 
-  it('runs a cycle and refreshes stats and posts', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
+  it('scrapes one platform and refreshes the current post list', async () => {
+    api.getPosts.mockReturnValue(of(pageResponse([postFixture])));
+    api.scrapePlatform.mockReturnValue(of([postFixture]));
+    const fixture = TestBed.createComponent(ScrapePageHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.scrape-platform-button') as NodeListOf<HTMLButtonElement>;
+    const button = Array.from(buttons).find((candidate) => candidate.textContent?.includes('Scrape Reddit'))!;
+    button.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(api.scrapePlatform).toHaveBeenCalledWith('REDDIT');
+    expect(api.getPosts).toHaveBeenCalledTimes(2);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('1 post collected');
+  });
+
+  it('reports individual scrape errors without hiding the actions', async () => {
+    api.getPosts.mockReturnValue(of(pageResponse([])));
+    api.scrapePlatform.mockReturnValue(throwError(() => new ApiRequestError(500, 'Scraper unavailable')));
+    const fixture = TestBed.createComponent(ScrapePageHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    (fixture.nativeElement.querySelector('.scrape-platform-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Scraper unavailable');
+    expect(fixture.nativeElement.querySelectorAll('.scrape-platform-button')).toHaveLength(3);
+  });
+
+  it.each(['success', 'failure'])('blocks both cycle actions until the scrape settles (%s)', (outcome) => {
+    const pending = new Subject<PostSummary[]>();
+    api.getPosts.mockReturnValue(of(pageResponse([])));
+    api.scrapePlatform.mockReturnValue(pending);
+    const fixture = TestBed.createComponent(ScrapePageHost);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const cycleActions = () =>
+      Array.from(host.querySelectorAll<HTMLButtonElement>('app-run-cycle-button button, .empty-state__action-btn'));
+    host.querySelector<HTMLButtonElement>('.scrape-platform-button')!.click();
+    fixture.detectChanges();
+
+    expect(cycleActions().map((button) => button.disabled)).toEqual([true, true]);
+    cycleActions().forEach((button) => button.click());
+    expect(api.runCycle).not.toHaveBeenCalled();
+
+    if (outcome === 'success') {
+      pending.next([]);
+      pending.complete();
+    } else {
+      pending.error(new ApiRequestError(500, 'Scraper unavailable'));
+    }
+    fixture.detectChanges();
+
+    expect(cycleActions().map((button) => button.disabled)).toEqual([false, false]);
+  });
+
+  it('runs a full cycle and refreshes posts', async () => {
     api.getPosts.mockReturnValue(of(pageResponse([postFixture])));
     api.runCycle.mockReturnValue(of(runCycleFixture));
     const fixture = TestBed.createComponent(ScrapePageHost);
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const runButton = fixture.nativeElement.querySelector('app-run-cycle-button button') as HTMLButtonElement;
-    runButton.click();
-    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('app-run-cycle-button button') as HTMLButtonElement).click();
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('Research cycle complete');
-    expect(api.getStats).toHaveBeenCalledTimes(2);
     expect(api.getPosts).toHaveBeenCalledTimes(2);
   });
 
-  it('marks panels busy while loading', async () => {
-    const pendingStats = new Subject<StatsResponse>();
-    const pendingPosts = new Subject<PageResponse<PostSummary>>();
-    api.getStats.mockReturnValue(pendingStats.asObservable());
-    api.getPosts.mockReturnValue(pendingPosts.asObservable());
+  it('renders an empty post state and pagination when needed', async () => {
+    api.getPosts
+      .mockReturnValueOnce(of(pageResponse([])))
+      .mockReturnValueOnce(of(pageResponse([postFixture], { totalElements: 25, totalPages: 2 })));
     const fixture = TestBed.createComponent(ScrapePageHost);
     fixture.detectChanges();
     await fixture.whenStable();
-    const panels = fixture.nativeElement.querySelectorAll('.panel') as NodeListOf<HTMLElement>;
-    expect(Array.from(panels).some((panel) => panel.getAttribute('aria-busy') === 'true')).toBe(true);
-  });
 
-  it('renders empty posts state', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
-    api.getPosts.mockReturnValue(of(pageResponse([])));
-    const fixture = TestBed.createComponent(ScrapePageHost);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('No posts found');
-  });
+    expect(fixture.nativeElement.textContent).toContain('No posts to display');
 
-  it('shows pagination when posts exceed page size', async () => {
-    api.getStats.mockReturnValue(of(statsFixture));
-    api.getPosts.mockReturnValue(of(pageResponse([postFixture], { totalElements: 25, totalPages: 2 })));
-    const fixture = TestBed.createComponent(ScrapePageHost);
+    (fixture.nativeElement.querySelectorAll('.platform-tab')[1] as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-pagination')).not.toBeNull();

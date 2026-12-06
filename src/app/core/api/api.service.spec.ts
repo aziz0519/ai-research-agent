@@ -88,4 +88,12 @@ describe('ApiService', () => {
     expect(request.request.body).toBeNull();
     request.flush(runCycleFixture);
   });
+
+  it('scrapePlatform posts to the selected platform endpoint', () => {
+    api.scrapePlatform('REDDIT').subscribe();
+    const request = http.expectOne('/api/scrape/platform/REDDIT');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toBeNull();
+    request.flush([postFixture]);
+  });
 });

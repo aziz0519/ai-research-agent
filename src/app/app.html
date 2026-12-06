@@ -1,47 +1,32 @@
-<a class="skip-link" href="#main">Skip to content</a>
-
-<div class="shell">
+<div class="app-shell">
   <aside class="sidebar">
-    <div class="sidebar__brand">
-      <span class="sidebar__name">AI Research</span>
-      <span class="sidebar__caption">Research ops</span>
-    </div>
+    <a class="brand" routerLink="/dashboard" aria-label="AI Research dashboard">
+      <span class="brand__mark" aria-hidden="true">
+        <app-icon name="dashboard"></app-icon>
+      </span>
+      <span class="brand__text">
+        <strong>AI Research</strong>
+        <span>Agent Dashboard</span>
+      </span>
+    </a>
 
-    <nav class="sidebar__nav" aria-label="Primary">
-      <a
-        class="sidebar__link"
-        routerLink="/dashboard"
-        routerLinkActive="is-active"
-        ariaCurrentWhenActive="page"
-        title="Dashboard"
-      >
-        <app-icon name="dashboard" />
-        <span class="sidebar__label">Dashboard</span>
+    <nav class="sidebar__nav" aria-label="Main navigation">
+      <a routerLink="/dashboard" routerLinkActive="sidebar__link--active" [routerLinkActiveOptions]="{ exact: true }">
+        <app-icon name="dashboard"></app-icon>
+        <span>Dashboard</span>
       </a>
-      <a
-        class="sidebar__link"
-        routerLink="/trends"
-        routerLinkActive="is-active"
-        ariaCurrentWhenActive="page"
-        title="Trends"
-      >
-        <app-icon name="trends" />
-        <span class="sidebar__label">Trends</span>
+      <a routerLink="/trends" routerLinkActive="sidebar__link--active">
+        <app-icon name="trends"></app-icon>
+        <span>Trends</span>
       </a>
-      <a
-        class="sidebar__link"
-        routerLink="/scrape"
-        routerLinkActive="is-active"
-        ariaCurrentWhenActive="page"
-        title="Scrape status"
-      >
-        <app-icon name="activity" />
-        <span class="sidebar__label">Scrape status</span>
+      <a routerLink="/scrape" routerLinkActive="sidebar__link--active">
+        <app-icon name="activity"></app-icon>
+        <span>Scrape Status</span>
       </a>
     </nav>
   </aside>
 
-  <main id="main" tabindex="-1">
-    <router-outlet />
+  <main class="app-content">
+    <router-outlet></router-outlet>
   </main>
 </div>

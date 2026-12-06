@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
   },
   {
+    path: 'dashboard',
+    title: 'Dashboard',
+    loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+  },
+  {
     path: 'trends',
     title: 'Trends | AI Research Agent',
     loadComponent: () => import('./features/trends/trends.page').then((m) => m.TrendsPage),
@@ -19,8 +24,9 @@ export const routes: Routes = [
   },
   {
     path: 'scrape',
-    title: 'Scrape status | AI Research Agent',
+    title: 'Scrape Status',
     loadComponent: () => import('./features/scrape/scrape.page').then((m) => m.ScrapePage),
   },
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: '**', redirectTo: 'dashboard' },
 ];

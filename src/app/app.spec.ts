@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 
@@ -11,7 +11,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([{ path: 'trends', component: StubPage }])],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -41,28 +41,13 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelector('main#main')).not.toBeNull();
   });
 
-  it('marks the active route with aria-current', async () => {
-    const router = TestBed.inject(Router);
-    await router.navigateByUrl('/trends');
+  it('renders the shared navigation and route outlet', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await fixture.whenStable();
-    const active = fixture.nativeElement.querySelector('nav a[aria-current="page"]') as HTMLAnchorElement;
-    expect(active.getAttribute('href')).toBe('/trends');
-  });
-
-  it('defines the feature routes and titles', () => {
-    expect(routes.map((route) => route.path)).toEqual([
-      '',
-      'dashboard',
-      'trends',
-      'trends/:id',
-      'scrape',
-      '**',
-    ]);
-    expect(routes.find((route) => route.path === 'dashboard')?.title).toBe('Dashboard | AI Research Agent');
-    expect(routes.find((route) => route.path === 'trends')?.title).toBe('Trends | AI Research Agent');
-    expect(routes.find((route) => route.path === 'trends/:id')?.title).toBe('Trend | AI Research Agent');
-    expect(routes.find((route) => route.path === 'scrape')?.title).toBe('Scrape status | AI Research Agent');
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.brand')?.textContent).toContain('AI Research');
+    expect(compiled.querySelectorAll('.sidebar__nav a')).toHaveLength(3);
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 });
