@@ -13,11 +13,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/trends/trends.page').then((m) => m.TrendsPage),
   },
   {
-    path: 'trends',
-    title: 'Trends',
-    loadComponent: () => import('./features/trends/trends.page').then((m) => m.TrendsPage),
-  },
-  {
     path: 'trends/:id',
     title: 'Trend | AI Research Agent',
     loadComponent: () => import('./features/trends/trend-detail.page').then((m) => m.TrendDetailPage),
