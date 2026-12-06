@@ -96,12 +96,14 @@ describe('TrendsPage', () => {
 
   it('filters by category and sends the category in the query', async () => {
     queryParams.next(convertToParamMap({}));
-    api.getTrends.mockReturnValue(of(pageResponse([trendSummary({ category: 'Security' })])));
+    api.getTrends.mockReturnValue(of(pageResponse([])));
     const fixture = TestBed.createComponent(TrendsPageHost);
     fixture.detectChanges();
     await fixture.whenStable();
 
     const select = fixture.nativeElement.querySelector('select#category') as HTMLSelectElement;
+    expect(select.options[0].textContent).toBe('All Categories');
+    expect(Array.from(select.options, (option) => option.value)).toContain('Security');
     select.value = 'Security';
     select.dispatchEvent(new Event('change'));
 
@@ -113,7 +115,16 @@ describe('TrendsPage', () => {
 
     queryParams.next(convertToParamMap({ category: 'Security' }));
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(api.getTrends).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'Security' }));
+    expect(select.value).toBe('Security');
+    expect(Array.from(select.options, (option) => option.value)).toContain('DevTools');
+
+    queryParams.next(convertToParamMap({ category: 'Legacy category', page: '2' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(select.value).toBe('Legacy category');
+    expect(Array.from(select.options, (option) => option.value)).toContain('Security');
   });
 
   it('parses invalid query values to defaults', async () => {

@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ActivatedRoute, Router } from '@angular/router';
 import { convertToParamMap } from '@angular/router';
@@ -15,6 +16,9 @@ import { SignalBar } from '../../shared/signal-bar/signal-bar';
 import { formatNumber, formatPlatform, formatRelativeTime, formatDateTime } from '../../core/format/format';
 import { parsePlatform, parseSince, parseTrendSort, parsePage } from '../../core/api/query';
 
+// Keep in sync with the supported categories in LlmAnalysisService's system prompt.
+const TREND_CATEGORIES = ['AI/ML', 'DevTools', 'SaaS', 'Infrastructure', 'Security', 'Web3', 'Hardware', 'Other'];
+
 type Filters = {
   page: number;
   platform: Platform | undefined;
@@ -27,6 +31,7 @@ type Filters = {
   selector: 'app-trends-page',
   imports: [
     CommonModule,
+    FormsModule,
     RouterLink,
     PageHeader,
     Pagination,
@@ -62,7 +67,7 @@ export class TrendsPage implements OnInit {
   });
 
   protected categoryOptions = computed(() => {
-    const categories = new Set(this.trends().map((trend) => trend.category).filter(Boolean));
+    const categories = new Set(TREND_CATEGORIES);
     const selected = this.filters().category;
     if (selected) categories.add(selected);
     return [...categories].sort((a, b) => a.localeCompare(b));
@@ -134,8 +139,7 @@ export class TrendsPage implements OnInit {
     });
   }
 
-  protected onCategoryChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onCategoryChange(value: string): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { category: value || null, page: 0 },

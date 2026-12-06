@@ -8,7 +8,7 @@ import { Icon } from '../../shared/icon/icon';
   template: `
     <button
       class="run-cycle-button"
-      [disabled]="runCycle.running()"
+      [disabled]="disabled || runCycle.running()"
       (click)="runCycle.start()"
       type="button"
     >
@@ -27,4 +27,5 @@ import { Icon } from '../../shared/icon/icon';
 export class RunCycleButton {
   runCycle = inject(RunCycleService);
   @Input() label = 'Run research cycle';
+  @Input() disabled = false;
 }

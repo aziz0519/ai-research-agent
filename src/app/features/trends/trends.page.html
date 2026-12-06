@@ -4,7 +4,7 @@
   <div class="filters__row">
     <label class="filters__control">
       <span class="filters__icon" aria-hidden="true">◆</span>
-      <select id="category" aria-label="Category" [value]="filters().category ?? ''" (change)="onCategoryChange($event)">
+      <select id="category" aria-label="Category" [ngModel]="filters().category ?? ''" (ngModelChange)="onCategoryChange($event)">
         <option value="">All Categories</option>
         @for (category of categoryOptions(); track category) {
           <option [value]="category">{{ category }}</option>

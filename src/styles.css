@@ -124,10 +124,11 @@ app-icon svg {
 
 .page-header__action:hover,
 .run-cycle-button:hover:not(:disabled),
-.empty-state__action-btn:hover {
+.empty-state__action-btn:hover:not(:disabled) {
   background: var(--color-primary-hover);
 }
 
+.empty-state__action-btn:disabled,
 .run-cycle-button:disabled,
 .page-header__action:disabled {
   opacity: 0.6;
@@ -258,6 +259,7 @@ app-icon svg {
 }
 
 .signal-bar__fill {
+  z-index: 1;
   grid-column: 1;
   grid-row: 2;
   height: 4px;

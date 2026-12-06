@@ -43,9 +43,14 @@
   color: var(--color-text);
   background: transparent;
   border: 0;
-  outline: 0;
   font-size: 13px;
   cursor: pointer;
+}
+
+.filters__control select:focus-visible,
+.filters__more select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .filters__control option,

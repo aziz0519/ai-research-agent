@@ -3,11 +3,11 @@
 <section class="scrape-actions" aria-label="Scrape actions">
   <h2>ACTIONS</h2>
   <div class="scrape-actions__buttons">
-    <app-run-cycle-button label="Run Full Cycle"></app-run-cycle-button>
+    <app-run-cycle-button label="Run Full Cycle" [disabled]="scrapingPlatform() !== null"></app-run-cycle-button>
     @for (platform of PLATFORMS; track platform) {
       <button
         class="scrape-platform-button"
-        [disabled]="runCycle.running() || scrapingPlatform() !== null"
+        [disabled]="!canScrape(platform) || runCycle.running() || scrapingPlatform() !== null"
         [attr.aria-busy]="scrapingPlatform() === platform"
         (click)="scrapePlatform(platform)"
         type="button"
@@ -117,10 +117,15 @@
       <div class="posts-empty">
         <app-empty-state
           *ngIf="!postsError()"
-          title="No posts scraped yet."
+          title="No posts to display"
           message="Run a research cycle to collect recent posts."
         >
-          <button class="empty-state__action-btn" (click)="runCycle.start()" type="button">Run research cycle</button>
+          <button
+            class="empty-state__action-btn"
+            [disabled]="runCycle.running() || scrapingPlatform() !== null"
+            (click)="runCycle.start()"
+            type="button"
+          >Run research cycle</button>
         </app-empty-state>
       </div>
     </ng-template>

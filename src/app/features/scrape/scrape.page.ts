@@ -116,8 +116,12 @@ export class ScrapePage implements OnInit {
     this.onFilterChange();
   }
 
+  protected canScrape(platform: Platform): boolean {
+    return platform === 'REDDIT';
+  }
+
   protected scrapePlatform(platform: Platform): void {
-    if (this.scrapingPlatform() !== null || this.runCycle.running()) {
+    if (!this.canScrape(platform) || this.scrapingPlatform() !== null || this.runCycle.running()) {
       return;
     }
 

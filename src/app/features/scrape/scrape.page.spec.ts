@@ -56,6 +56,14 @@ describe('ScrapePage', () => {
     expect(host.textContent).toContain('Fixture post');
     expect(host.textContent).toContain('programming');
     expect(host.querySelectorAll('.platform-tab')).toHaveLength(4);
+
+    const [reddit, hackerNews, productHunt] = host.querySelectorAll<HTMLButtonElement>('.scrape-platform-button');
+    expect(reddit.disabled).toBe(false);
+    for (const action of [hackerNews, productHunt]) {
+      expect(action.disabled).toBe(true);
+      action.click();
+    }
+    expect(api.scrapePlatform).not.toHaveBeenCalled();
   });
 
   it('filters posts with the platform tabs', async () => {
@@ -70,6 +78,8 @@ describe('ScrapePage', () => {
 
     expect(api.getPosts).toHaveBeenCalledTimes(2);
     expect(api.getPosts.mock.calls[1][0]).toEqual(expect.objectContaining({ platform: 'HACKERNEWS', page: 0 }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No posts to display');
   });
 
   it('resets paging when advanced filters change', async () => {
@@ -148,6 +158,34 @@ describe('ScrapePage', () => {
     expect(fixture.nativeElement.querySelectorAll('.scrape-platform-button')).toHaveLength(3);
   });
 
+  it.each(['success', 'failure'])('blocks both cycle actions until the scrape settles (%s)', (outcome) => {
+    const pending = new Subject<PostSummary[]>();
+    api.getPosts.mockReturnValue(of(pageResponse([])));
+    api.scrapePlatform.mockReturnValue(pending);
+    const fixture = TestBed.createComponent(ScrapePageHost);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const cycleActions = () =>
+      Array.from(host.querySelectorAll<HTMLButtonElement>('app-run-cycle-button button, .empty-state__action-btn'));
+    host.querySelector<HTMLButtonElement>('.scrape-platform-button')!.click();
+    fixture.detectChanges();
+
+    expect(cycleActions().map((button) => button.disabled)).toEqual([true, true]);
+    cycleActions().forEach((button) => button.click());
+    expect(api.runCycle).not.toHaveBeenCalled();
+
+    if (outcome === 'success') {
+      pending.next([]);
+      pending.complete();
+    } else {
+      pending.error(new ApiRequestError(500, 'Scraper unavailable'));
+    }
+    fixture.detectChanges();
+
+    expect(cycleActions().map((button) => button.disabled)).toEqual([false, false]);
+  });
+
   it('runs a full cycle and refreshes posts', async () => {
     api.getPosts.mockReturnValue(of(pageResponse([postFixture])));
     api.runCycle.mockReturnValue(of(runCycleFixture));
@@ -170,7 +208,7 @@ describe('ScrapePage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.textContent).toContain('No posts scraped yet.');
+    expect(fixture.nativeElement.textContent).toContain('No posts to display');
 
     (fixture.nativeElement.querySelectorAll('.platform-tab')[1] as HTMLButtonElement).click();
     fixture.detectChanges();
