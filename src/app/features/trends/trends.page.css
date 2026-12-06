@@ -1,198 +1,284 @@
 :host {
   display: block;
-  padding: var(--space-6);
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
 }
 
 .filters {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+  margin-bottom: 24px;
+  padding: 12px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
 }
 
 .filters__row {
   display: flex;
-  gap: var(--space-3);
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.filters__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 160px;
+.filters__control {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  color: #777780;
+  background: #202023;
+  border-radius: 8px;
 }
 
-.filters__label {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.filters__select {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
+.filters__control select,
+.filters__more select {
+  min-width: 112px;
+  padding: 0;
   color: var(--color-text);
-  font-size: var(--font-size-sm);
-  min-width: 160px;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  cursor: pointer;
 }
 
-.filters__select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-primary-alpha);
+.filters__control select:focus-visible,
+.filters__more select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.filters__control option,
+.filters__more option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.filters__control--sort select {
+  min-width: 110px;
+}
+
+.filters__icon {
+  color: #808089;
+  font-size: 13px;
 }
 
 .filters__reset {
+  padding: 7px 9px;
+  color: var(--color-text-muted);
   background: transparent;
-  border: none;
-  color: var(--color-primary);
-  font-size: var(--font-size-sm);
+  border: 0;
+  font-size: 12px;
   cursor: pointer;
-  padding: var(--space-1) 0;
-  align-self: flex-start;
 }
 
 .filters__reset:hover {
-  text-decoration: underline;
+  color: var(--color-text);
 }
 
-.table-wrap {
-  overflow-x: auto;
+.filters__more {
+  position: relative;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.filters__more summary {
+  cursor: pointer;
+}
+
+.filters__more[open] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.filters__more select {
+  min-width: 120px;
+  padding: 7px 9px;
+  background: #202023;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: 6px;
+}
+
+.trends-content[aria-busy="true"] {
+  opacity: 0.65;
+}
+
+.trend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.trend-card {
+  display: flex;
+  min-height: 206px;
+  flex-direction: column;
+  padding: 20px;
+  overflow: hidden;
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  transition: border-color 150ms ease, transform 150ms ease;
 }
 
-.table-wrap[aria-busy="true"] {
-  opacity: 0.6;
-  pointer-events: none;
+.trend-card:hover {
+  border-color: #3a384b;
+  transform: translateY(-1px);
 }
 
-.trends-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-sm);
+.trend-card__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.trends-table th,
-.trends-table td {
-  padding: var(--space-3) var(--space-4);
-  text-align: left;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.trends-table th {
-  background: var(--color-surface-hover);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-}
-
-.trends-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.trends-table tbody tr:hover td {
-  background: var(--color-surface-hover);
-}
-
-.trends-table__trend {
-  min-width: 280px;
-  max-width: 400px;
-}
-
-.trends-table__trend a {
-  color: var(--color-primary);
+.trend-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #ededf0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
   text-decoration: none;
-  font-weight: 500;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.trend-card__title:hover {
+  color: #fff;
+}
+
+.trend-card__category {
+  flex: 0 0 auto;
+  max-width: 112px;
+  padding: 4px 8px;
+  overflow: hidden;
+  color: #d3d3d8;
+  border: 1px solid #67676d;
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trend-card__summary {
+  display: -webkit-box;
+  min-height: 40px;
+  margin: 12px 0 12px;
+  overflow: hidden;
+  color: #92929b;
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.trend-card__signal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+}
+
+.trend-card__signal > span {
+  color: #777780;
+  font-size: 12px;
+}
+
+.trend-card__signal app-signal-bar {
   display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.trends-table__trend a:hover {
-  text-decoration: underline;
+.trend-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #242427;
 }
 
-.trends-table__summary {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: var(--space-1);
-}
-
-.trends-table__category {
-  color: var(--color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 180px;
-}
-
-.trends-table__platform {
-  white-space: nowrap;
-}
-
-.trends-table__mentions {
-  font-family: var(--font-mono);
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.trends-table__signal {
-  white-space: nowrap;
-}
-
-.trends-table__detected {
-  font-family: var(--font-mono);
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.trends-table__open {
-  width: 40px;
-  text-align: center;
-}
-
-.trends-table__open a {
-  color: var(--color-text-muted);
-  text-decoration: none;
+.trend-card__mentions,
+.trend-card__detected {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 5px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
-.trends-table__open a:hover {
-  color: var(--color-primary);
+.trend-card__mentions {
+  margin-left: auto;
 }
 
-@media (max-width: 768px) {
+.trend-card__mentions > span,
+.trend-card__detected > span {
+  color: #74747d;
+  font-size: 14px;
+}
+
+.trends-empty {
+  display: grid;
+  min-height: 300px;
+  place-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+}
+
+.trends-empty app-empty-state {
+  width: 100%;
+}
+
+.trends-content > app-pagination {
+  display: block;
+  margin-top: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+@media (max-width: 1120px) {
+  .trend-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .trend-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    align-items: flex-start;
+  }
+
   .filters__row {
-    flex-direction: column;
-  }
-
-  .filters__group {
     width: 100%;
   }
+}
 
-  .filters__select {
-    width: 100%;
-    min-width: auto;
+@media (max-width: 480px) {
+  .filters__control {
+    flex: 1 1 100%;
+  }
+
+  .filters__control select {
+    flex: 1;
+  }
+
+  .trend-card {
+    padding: 16px;
   }
 }

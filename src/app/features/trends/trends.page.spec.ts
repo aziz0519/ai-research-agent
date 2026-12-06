@@ -69,8 +69,7 @@ describe('TrendsPage', () => {
       sort: 'trendScore',
       direction: 'desc',
     });
-    const tbody = fixture.nativeElement.querySelector('tbody') as HTMLElement;
-    const link = tbody ? (Array.from(tbody.querySelectorAll('a')).find((l: Element): l is HTMLAnchorElement => l.textContent?.includes('Open source agent frameworks') ?? false)) ?? null : null;
+    const link = fixture.nativeElement.querySelector('.trend-card__title') as HTMLAnchorElement | null;
     expect(link).not.toBeNull();
     expect(link!.textContent).toContain('Open source agent frameworks');
     expect(link!.getAttribute('href')).toBe('/trends/1');
@@ -93,6 +92,39 @@ describe('TrendsPage', () => {
       queryParams: { platform: 'REDDIT', page: 0 },
       queryParamsHandling: 'merge',
     });
+  });
+
+  it('filters by category and sends the category in the query', async () => {
+    queryParams.next(convertToParamMap({}));
+    api.getTrends.mockReturnValue(of(pageResponse([])));
+    const fixture = TestBed.createComponent(TrendsPageHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const select = fixture.nativeElement.querySelector('select#category') as HTMLSelectElement;
+    expect(select.options[0].textContent).toBe('All Categories');
+    expect(Array.from(select.options, (option) => option.value)).toContain('Security');
+    select.value = 'Security';
+    select.dispatchEvent(new Event('change'));
+
+    expect(router.navigate).toHaveBeenCalledWith([], {
+      relativeTo: route,
+      queryParams: { category: 'Security', page: 0 },
+      queryParamsHandling: 'merge',
+    });
+
+    queryParams.next(convertToParamMap({ category: 'Security' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(api.getTrends).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'Security' }));
+    expect(select.value).toBe('Security');
+    expect(Array.from(select.options, (option) => option.value)).toContain('DevTools');
+
+    queryParams.next(convertToParamMap({ category: 'Legacy category', page: '2' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(select.value).toBe('Legacy category');
+    expect(Array.from(select.options, (option) => option.value)).toContain('Security');
   });
 
   it('parses invalid query values to defaults', async () => {
@@ -164,7 +196,7 @@ describe('TrendsPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const wrapper = fixture.nativeElement.querySelector('.table-wrap') as HTMLElement;
+    const wrapper = fixture.nativeElement.querySelector('.trends-content') as HTMLElement;
     expect(wrapper.getAttribute('aria-busy')).toBe('true');
     expect(wrapper.textContent).toContain('Open source agent frameworks');
   });
