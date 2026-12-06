@@ -149,7 +149,7 @@ public class RedditScraper extends AbstractScraper implements PlatformScraper {
                 break;
 
                 } catch (final Exception e) {
-                    log.error("Unexpected error while scraping r/{}", subreddit, e.getMessage());
+                    log.error("Unexpected error while scraping r/{}", subreddit, e);
                 }
             
         }

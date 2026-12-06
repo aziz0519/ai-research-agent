@@ -32,7 +32,7 @@ public class ScrapingOrchestrator {
                 results.put(scraper.getPlatform(), saved.size());
                 log.info("Scraped {} posts from {}", saved.size(), scraper.getPlatform());
             } catch (final Exception e) {
-                log.error("Failed to scrape {}", scraper.getPlatform(), e.getMessage());
+                log.error("Failed to scrape {}", scraper.getPlatform(), e);
                 results.put(scraper.getPlatform(), 0);
                 
             }
