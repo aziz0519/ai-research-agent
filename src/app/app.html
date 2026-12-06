@@ -1,4 +1,5 @@
 <div class="app-shell">
+  <a class="skip-link" href="#main" (click)="$event.preventDefault(); mainContent.focus()">Skip to content</a>
   <aside class="sidebar">
     <a class="brand" routerLink="/dashboard" aria-label="AI Research dashboard">
       <span class="brand__mark" aria-hidden="true">
@@ -21,12 +22,12 @@
       </a>
       <a routerLink="/scrape" routerLinkActive="sidebar__link--active">
         <app-icon name="activity"></app-icon>
-        <span>Scrape Status</span>
+        <span>Scrape status</span>
       </a>
     </nav>
   </aside>
 
-  <main class="app-content">
+  <main #mainContent id="main" class="app-content" tabindex="-1">
     <router-outlet></router-outlet>
   </main>
 </div>
