@@ -21,10 +21,12 @@ import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.mockwebserver.SocketPolicy;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -70,6 +72,7 @@ class LlmAnalysisServiceTest {
         registry.add("openai.base-url", () -> OPEN_AI.url("/v1/").toString());
         registry.add("openai.api-key", () -> "test-key");
         registry.add("openai.retry-delay-ms", () -> "0");
+        registry.add("openai.timeout-seconds", () -> "1");
     }
 
     @Autowired
@@ -196,6 +199,20 @@ class LlmAnalysisServiceTest {
         assertThat(this.topicRepository.findAll())
             .extracting(TrendTopic::getTopic)
             .containsExactly("Agentic RAG");
+    }
+
+    @Test
+    @Timeout(10)
+    void timesOutInsteadOfBlockingForeverWhenOpenAiNeverResponds() {
+        RESPONSES.add(new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));
+
+        final long startedAt = System.nanoTime();
+
+        assertThatThrownBy(() -> this.analysisService.analyze(posts()))
+            .isInstanceOf(LlmAnalysisException.class)
+            .hasMessage("OpenAI request failed after 3 attempts");
+
+        assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)).isLessThan(10_000);
     }
 
     @Test

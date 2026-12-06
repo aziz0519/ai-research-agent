@@ -1,5 +1,6 @@
 package com.aziz0519.aiagent.service;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -67,6 +68,9 @@ public class LlmAnalysisService {
     @Value("${openai.retry-delay-ms:2000}")
     private long retryDelayMs;
 
+    @Value("${openai.timeout-seconds:60}")
+    private long timeoutSeconds;
+
     @Transactional
     public TrendAnalysis analyze(final List<ScrapedPost> posts) {
         final String rawResponse = requestCompletion(buildPrompt(posts));
@@ -107,7 +111,7 @@ public class LlmAnalysisService {
                             .map(body -> new LlmAnalysisException(
                                 "OpenAI rejected request (" + response.statusCode() + "): " + body)))
                     .bodyToMono(String.class)
-                    .block();
+                    .block(Duration.ofSeconds(this.timeoutSeconds));
             } catch (final LlmAnalysisException e) {
                 throw e;
             } catch (final Exception e) {
