@@ -41,6 +41,28 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelector('main#main')).not.toBeNull();
   });
 
+  it('focuses main without navigating away from the current route and query', () => {
+    const originalUrl = window.location.href;
+    window.history.replaceState(null, '', '/trends?platform=reddit&page=2');
+    try {
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const link = fixture.nativeElement.querySelector('.skip-link') as HTMLAnchorElement;
+      const main = fixture.nativeElement.querySelector('main#main') as HTMLElement;
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+      link.focus();
+      link.dispatchEvent(click);
+
+      expect(click.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(main);
+      expect(window.location.pathname + window.location.search).toBe('/trends?platform=reddit&page=2');
+      expect(window.location.hash).toBe('');
+    } finally {
+      window.history.replaceState(null, '', originalUrl);
+    }
+  });
+
   it('renders the shared navigation and route outlet', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

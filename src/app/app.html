@@ -1,5 +1,5 @@
 <div class="app-shell">
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main" (click)="$event.preventDefault(); mainContent.focus()">Skip to content</a>
   <aside class="sidebar">
     <a class="brand" routerLink="/dashboard" aria-label="AI Research dashboard">
       <span class="brand__mark" aria-hidden="true">
@@ -27,7 +27,7 @@
     </nav>
   </aside>
 
-  <main id="main" class="app-content" tabindex="-1">
+  <main #mainContent id="main" class="app-content" tabindex="-1">
     <router-outlet></router-outlet>
   </main>
 </div>
