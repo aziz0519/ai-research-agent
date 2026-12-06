@@ -1,90 +1,91 @@
-<app-page-header title="Trends" subtitle="Filter and explore detected trends"></app-page-header>
+<app-page-header title="Trend Browser" [subtitle]="totalElements() + ' trends found'"></app-page-header>
 
-<div class="filters">
+<section class="filters" aria-label="Trend filters">
   <div class="filters__row">
-    <div class="filters__group">
-      <label for="platform" class="filters__label">Platform</label>
-      <select id="platform" class="filters__select" [value]="filters().platform ?? 'All platforms'" (change)="onPlatformChange($event)">
-        <option value="All platforms">All platforms</option>
+    <label class="filters__control">
+      <span class="filters__icon" aria-hidden="true">◆</span>
+      <select id="category" aria-label="Category" [value]="filters().category ?? ''" (change)="onCategoryChange($event)">
+        <option value="">All Categories</option>
+        @for (category of categoryOptions(); track category) {
+          <option [value]="category">{{ category }}</option>
+        }
+      </select>
+    </label>
+    <label class="filters__control">
+      <span class="filters__icon" aria-hidden="true">◎</span>
+      <select id="platform" aria-label="Platform" [value]="filters().platform ?? ''" (change)="onPlatformChange($event)">
+        <option value="">All Platforms</option>
         @for (platform of PLATFORMS; track platform) {
           <option [value]="platform">{{ formatPlatform(platform) }}</option>
         }
       </select>
-    </div>
-    <div class="filters__group">
-      <label for="since" class="filters__label">Time window</label>
-      <select id="since" class="filters__select" [value]="filters().since" (change)="onSinceChange($event)">
-        @for (opt of sinceOptions; track opt.value) {
-          <option [value]="opt.value">{{ opt.label }}</option>
-        }
-      </select>
-    </div>
-    <div class="filters__group">
-      <label for="sort" class="filters__label">Sort</label>
-      <select id="sort" class="filters__select" [value]="filters().sort" (change)="onSortChange($event)">
+    </label>
+    <label class="filters__control filters__control--sort">
+      <span class="filters__icon" aria-hidden="true">☷</span>
+      <select id="sort" aria-label="Sort trends" [value]="filters().sort" (change)="onSortChange($event)">
         @for (opt of sortOptions; track opt.value) {
           <option [value]="opt.value">{{ opt.label }}</option>
         }
       </select>
-    </div>
+    </label>
+    @if (hasFilters()) {
+      <button class="filters__reset" (click)="onReset()" type="button">Reset</button>
+    }
   </div>
-  @if (hasFilters()) {
-    <button class="filters__reset" (click)="onReset()" type="button">Reset filters</button>
-  }
-</div>
+  <details class="filters__more">
+    <summary>Time window</summary>
+    <label for="since">Detected within</label>
+    <select id="since" [value]="filters().since" (change)="onSinceChange($event)">
+      @for (opt of sinceOptions; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </details>
+</section>
 
-<div class="table-wrap" [attr.aria-busy]="loading()">
+<div class="trends-content" [attr.aria-busy]="loading()">
   @if (error()) {
     <app-error-state [message]="error() ?? ''" [status]="errorStatus()" (retry)="load()"></app-error-state>
   } @else if (!loading() && totalElements() === 0) {
-    <app-empty-state
-      title="No trends match these filters"
-      message="Try adjusting your filters or run a research cycle."
-    >
-      <button class="empty-state__action-btn" (click)="onReset()" type="button">Reset filters</button>
-    </app-empty-state>
+    <div class="trends-empty">
+      <app-empty-state
+        title="No trends match these filters"
+        message="Try adjusting your filters or run a research cycle."
+      >
+        <button class="empty-state__action-btn" (click)="onReset()" type="button">Reset filters</button>
+      </app-empty-state>
+    </div>
   } @else {
-    <table class="trends-table">
-      <thead>
-        <tr>
-          <th>Trend</th>
-          <th>Category</th>
-          <th>Platform</th>
-          <th>Mentions</th>
-          <th>Signal</th>
-          <th>Detected</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (trend of trends(); track trend.id) {
-          <tr>
-            <td class="trends-table__trend">
-              <a [routerLink]="['/trends', trend.id]" title="{{ trend.topic }}">
-                {{ trend.topic }}
-              </a>
-              <span class="trends-table__summary">{{ trend.summary }}</span>
-            </td>
-            <td class="trends-table__category">{{ trend.category }}</td>
-            <td class="trends-table__platform">
-              <app-platform-badge *ngIf="trend.primaryPlatform" [platform]="trend.primaryPlatform"></app-platform-badge>
-            </td>
-            <td class="trends-table__mentions">{{ formatNumber(trend.mentionCount) }}</td>
-            <td class="trends-table__signal">
-              <app-signal-bar [percent]="trend.signalPercent"></app-signal-bar>
-            </td>
-            <td class="trends-table__detected" [title]="formatDateTime(trend.detectedAt)">
+    <div class="trend-grid">
+      @for (trend of trends(); track trend.id) {
+        <article class="trend-card">
+          <div class="trend-card__heading">
+            <a class="trend-card__title" [routerLink]="['/trends', trend.id]" [title]="trend.topic">
+              {{ trend.topic }}
+            </a>
+            <span class="trend-card__category">{{ trend.category }}</span>
+          </div>
+          <p class="trend-card__summary">{{ trend.summary }}</p>
+          <div class="trend-card__signal">
+            <span>Trend signal</span>
+            <app-signal-bar [percent]="trend.signalPercent"></app-signal-bar>
+          </div>
+          <footer class="trend-card__meta">
+            @if (trend.primaryPlatform) {
+              <app-platform-badge [platform]="trend.primaryPlatform"></app-platform-badge>
+            }
+            <span class="trend-card__mentions" [title]="formatNumber(trend.mentionCount) + ' mentions'">
+              <span aria-hidden="true">▰</span>
+              {{ formatNumber(trend.mentionCount) }}
+            </span>
+            <span class="trend-card__detected" [title]="formatDateTime(trend.detectedAt)">
+              <span aria-hidden="true">◷</span>
               {{ formatRelativeTime(trend.detectedAt) }}
-            </td>
-            <td class="trends-table__open">
-              <a [routerLink]="['/trends', trend.id]" aria-label="Open trend {{ trend.topic }}" title="Open trend">
-                <app-icon name="chevron-right" aria-hidden="true"></app-icon>
-              </a>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+            </span>
+          </footer>
+        </article>
+      }
+    </div>
   }
   @if (totalElements() > 0) {
     <app-pagination

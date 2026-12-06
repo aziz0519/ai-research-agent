@@ -5,20 +5,20 @@ import { RouterLink } from '@angular/router';
 import { ActivatedRoute, Router } from '@angular/router';
 import { convertToParamMap } from '@angular/router';
 import { ApiService } from '../../core/api/api.service';
-import { TrendSummary, PageResponse, Platform, PLATFORMS, TrendSort, Since } from '../../core/api/api.models';
+import { TrendSummary, Platform, PLATFORMS, TrendSort, Since } from '../../core/api/api.models';
 import { PageHeader } from '../../shared/page-header/page-header';
 import { Pagination } from '../../shared/pagination/pagination';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { ErrorState } from '../../shared/error-state/error-state';
 import { PlatformBadge } from '../../shared/platform-badge/platform-badge';
 import { SignalBar } from '../../shared/signal-bar/signal-bar';
-import { Icon } from '../../shared/icon/icon';
 import { formatNumber, formatPlatform, formatRelativeTime, formatDateTime } from '../../core/format/format';
 import { parsePlatform, parseSince, parseTrendSort, parsePage } from '../../core/api/query';
 
 type Filters = {
   page: number;
   platform: Platform | undefined;
+  category: string | undefined;
   since: Since;
   sort: TrendSort;
 };
@@ -34,7 +34,6 @@ type Filters = {
     ErrorState,
     PlatformBadge,
     SignalBar,
-    Icon,
   ],
   templateUrl: './trends.page.html',
   styleUrl: './trends.page.css',
@@ -57,18 +56,24 @@ export class TrendsPage implements OnInit {
   protected filters = signal<Filters>({
     page: 0,
     platform: undefined,
+    category: undefined,
     since: 'all',
     sort: 'trendScore',
   });
 
-  protected platformOptions = ['All platforms', ...PLATFORMS];
+  protected categoryOptions = computed(() => {
+    const categories = new Set(this.trends().map((trend) => trend.category).filter(Boolean));
+    const selected = this.filters().category;
+    if (selected) categories.add(selected);
+    return [...categories].sort((a, b) => a.localeCompare(b));
+  });
   protected sinceOptions: { value: Since; label: string }[] = [
     { value: 'all', label: 'All time' },
     { value: '24h', label: 'Last 24h' },
     { value: '7d', label: 'Last 7 days' },
   ];
   protected sortOptions: { value: TrendSort; label: string }[] = [
-    { value: 'trendScore', label: 'Signal' },
+    { value: 'trendScore', label: 'Trend Score' },
     { value: 'detectedAt', label: 'Newest' },
     { value: 'mentionCount', label: 'Mentions' },
   ];
@@ -77,10 +82,11 @@ export class TrendsPage implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const page = parsePage(params.get('page'));
       const platform = parsePlatform(params.get('platform'));
+      const category = params.get('category')?.trim() || undefined;
       const since = parseSince(params.get('since'));
       const sort = parseTrendSort(params.get('sort'));
 
-      this.filters.set({ page, platform, since, sort });
+      this.filters.set({ page, platform, category, since, sort });
       this.load();
     });
   }
@@ -90,11 +96,12 @@ export class TrendsPage implements OnInit {
     this.error.set(null);
     const requestId = ++this.requestId;
 
-    const { page, platform, since, sort } = this.filters();
+    const { page, platform, category, since, sort } = this.filters();
     const query = {
       page,
       size: 20,
       platform: platform ?? undefined,
+      ...(category ? { category } : {}),
       since: since === 'all' ? undefined : since,
       sort,
       direction: 'desc' as const,
@@ -119,10 +126,19 @@ export class TrendsPage implements OnInit {
 
   protected onPlatformChange(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    const platform = value === 'All platforms' ? undefined : value as Platform;
+    const platform = value ? value as Platform : undefined;
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { platform: platform ?? null, page: 0 },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected onCategoryChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { category: value || null, page: 0 },
       queryParamsHandling: 'merge',
     });
   }
@@ -153,8 +169,8 @@ export class TrendsPage implements OnInit {
   }
 
   protected hasFilters(): boolean {
-    const { platform, since, sort } = this.filters();
-    return platform !== undefined || since !== 'all' || sort !== 'trendScore';
+    const { platform, category, since, sort } = this.filters();
+    return platform !== undefined || category !== undefined || since !== 'all' || sort !== 'trendScore';
   }
 
   protected formatNumber = formatNumber;

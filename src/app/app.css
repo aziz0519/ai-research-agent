@@ -1,0 +1,142 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.app-shell {
+  min-height: 100dvh;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  display: flex;
+  width: 232px;
+  flex-direction: column;
+  background: #121214;
+  border-right: 1px solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--color-text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.brand__mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  color: var(--color-primary);
+  background: #211d32;
+  border: 1px solid #302945;
+  border-radius: 10px;
+}
+
+.brand__mark app-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.brand__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.brand__text strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.brand__text span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 8px;
+}
+
+.sidebar__nav a {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.sidebar__nav a:hover,
+.sidebar__nav a.sidebar__link--active {
+  color: var(--color-text);
+  background: #201d29;
+}
+
+.sidebar__nav a.sidebar__link--active app-icon {
+  color: var(--color-primary);
+}
+
+.sidebar__nav app-icon {
+  width: 18px;
+  height: 18px;
+  color: #777780;
+}
+
+.app-content {
+  min-height: 100dvh;
+  margin-left: 232px;
+  padding: 28px 32px;
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    position: static;
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .brand {
+    min-height: 62px;
+  }
+
+  .sidebar__nav {
+    flex-direction: row;
+    padding: 8px;
+  }
+
+  .sidebar__nav a {
+    flex: 1;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .app-content {
+    margin-left: 0;
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .sidebar__nav a {
+    gap: 5px;
+    font-size: 12px;
+  }
+}

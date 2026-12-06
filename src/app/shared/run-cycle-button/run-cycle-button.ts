@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, Input } from '@angular/core';
 import { RunCycleService } from '../run-cycle/run-cycle.service';
 import { Icon } from '../../shared/icon/icon';
 
@@ -17,7 +17,7 @@ import { Icon } from '../../shared/icon/icon';
         <span>Running...</span>
       } @else {
         <app-icon name="play" aria-hidden="true"></app-icon>
-        <span>Run research cycle</span>
+        <span>{{ label }}</span>
       }
     </button>
   `,
@@ -26,4 +26,5 @@ import { Icon } from '../../shared/icon/icon';
 })
 export class RunCycleButton {
   runCycle = inject(RunCycleService);
+  @Input() label = 'Run research cycle';
 }

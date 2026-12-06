@@ -1,15 +1,18 @@
 :host {
   display: block;
-  padding: var(--space-6);
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-6);
+}
+
+.kpi-grid app-stat-tile {
+  min-width: 0;
 }
 
 @media (max-width: 1024px) {

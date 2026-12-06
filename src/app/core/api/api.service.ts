@@ -6,6 +6,7 @@ import type {
   PageResponse,
   PostQuery,
   PostSummary,
+  Platform,
   RunCycleResponse,
   StatsResponse,
   TrendDetail,
@@ -35,6 +36,10 @@ export class ApiService {
 
   runCycle(): Observable<RunCycleResponse> {
     return this.http.post<RunCycleResponse>('/api/scrape/run', null);
+  }
+
+  scrapePlatform(platform: Platform): Observable<PostSummary[]> {
+    return this.http.post<PostSummary[]>(`/api/scrape/platform/${platform}`, null);
   }
 
   private params(query: object): HttpParams {

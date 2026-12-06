@@ -14,22 +14,30 @@
   <app-stat-tile
     label="Posts scraped"
     [value]="formatNumber(totalPosts())"
-    caption="All time"
+    caption="All platforms"
+    icon="▤"
+    tone="violet"
   ></app-stat-tile>
   <app-stat-tile
-    label="Active trends"
+    label="Active trends · 24h"
     [value]="formatNumber(activeTrends())"
-    caption="Last 24h"
+    caption="Detected in the last 24 hours"
+    icon="♨"
+    tone="purple"
   ></app-stat-tile>
   <app-stat-tile
     label="Total trends"
     [value]="formatNumber(totalTrends())"
-    caption="All time"
+    caption="All detected trends"
+    icon="◉"
+    tone="cyan"
   ></app-stat-tile>
   <app-stat-tile
     label="Last analysis"
     [value]="lastAnalysisLabel()"
     [caption]="lastAnalysisExact()"
+    icon="◷"
+    tone="green"
   ></app-stat-tile>
 </div>
 
