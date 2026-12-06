@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 @Setter
 @Slf4j
 public class ProxyConfig {
+    private boolean enabled = false;
     private String host;
     private int port;
     private String username;

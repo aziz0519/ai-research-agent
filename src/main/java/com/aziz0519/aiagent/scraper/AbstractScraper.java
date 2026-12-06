@@ -25,16 +25,17 @@ public class AbstractScraper {
     }
 
     public OkHttpClient okHttpClient() {
-        return new OkHttpClient.Builder()
-                // Configure proxy settings if needed
-                .proxy(this.proxyConfig.toProxy())
-                .proxyAuthenticator((route, response) ->
-                        response.request().newBuilder()
-                                .header("Proxy-Authorization", Credentials.basic(this.proxyConfig.getUsername(), this.proxyConfig.getPassword()))
-                                .build())
+        final OkHttpClient.Builder builder = new OkHttpClient.Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .build();
+                .readTimeout(30, TimeUnit.SECONDS);
+        if (this.proxyConfig.isEnabled()) {
+            builder.proxy(this.proxyConfig.toProxy())
+                    .proxyAuthenticator((route, response) ->
+                            response.request().newBuilder()
+                                    .header("Proxy-Authorization", Credentials.basic(this.proxyConfig.getUsername(), this.proxyConfig.getPassword()))
+                                    .build());
+        }
+        return builder.build();
     }
 
     public String fetch(final String url) throws IOException {

@@ -24,6 +24,7 @@ spring:
     baseline-version: 1
 
 proxy:
+  enabled: false
   host: localhost
   port: 8080
   username: proxyuser
