@@ -1,6 +1,7 @@
 package com.aziz0519.aiagent.scraper;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
@@ -39,10 +40,15 @@ public class AbstractScraper {
     }
 
     public String fetch(final String url) throws IOException {
-        final Request request = new Request.Builder()
+        return fetch(url, Map.of());
+    }
+
+    public String fetch(final String url, final Map<String, String> headers) throws IOException {
+        final Request.Builder builder = new Request.Builder()
                 .url(url)
-                .header("User-Agent", this.proxyConfig.getUserAgent())
-                .build();
+                .header("User-Agent", this.proxyConfig.getUserAgent());
+        headers.forEach(builder::header);
+        final Request request = builder.build();
         try (Response response = okHttpClient().newCall(request).execute()) {
             if (!response.isSuccessful()) {
                 throw new IOException("HTTP code " + response.code() + " for " + url);

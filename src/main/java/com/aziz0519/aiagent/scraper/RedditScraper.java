@@ -23,6 +23,8 @@ import java.time.LocalDateTime;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -40,13 +42,16 @@ import com.aziz0519.aiagent.repository.ScrapedPostRepository;
 public class RedditScraper extends AbstractScraper implements PlatformScraper {
 
     private final ScrapedPostRepository scrapedPostRepository;
+    private final RedditTokenService tokenService;
 
 
     public RedditScraper(final ProxyConfig proxyConfig,
-                            final ScrapedPostRepository scrapedPostRepository
+                            final ScrapedPostRepository scrapedPostRepository,
+                            final RedditTokenService tokenService
     ) {
         super(proxyConfig);
         this.scrapedPostRepository = scrapedPostRepository;
+        this.tokenService = tokenService;
 
     }
 
@@ -55,6 +60,9 @@ public class RedditScraper extends AbstractScraper implements PlatformScraper {
 
     @Value("${scraping.reddit.postsPerSubreddit}")
     private int postsPerSubreddit;
+
+    @Value("${scraping.reddit.apiBaseUrl:https://oauth.reddit.com}")
+    private String apiBaseUrl;
 
     @Override
     public Platform getPlatform() {
@@ -73,9 +81,16 @@ public class RedditScraper extends AbstractScraper implements PlatformScraper {
 
         for (final String subreddit : this.subreddits) {
             try {
-                final String url = "https://reddit.com/r/" + subreddit + "/hot.json?limit=" + this.postsPerSubreddit;
+                final Map<String, String> headers = new HashMap<>();
+                final String url;
+                if (this.tokenService.isConfigured()) {
+                    headers.put("Authorization", "bearer " + this.tokenService.accessToken());
+                    url = this.apiBaseUrl + "/r/" + subreddit + "/hot?limit=" + this.postsPerSubreddit + "&raw_json=1";
+                } else {
+                    url = "https://reddit.com/r/" + subreddit + "/hot.json?limit=" + this.postsPerSubreddit;
+                }
 
-                final String json = fetch(url);
+                final String json = fetch(url, headers);
 
                 final String proxyIp = detectProxyIp();
 

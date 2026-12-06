@@ -46,6 +46,8 @@ scraping:
   reddit:
     subreddits: technology,science,machinelearning
     postsPerSubreddit: 25
+    clientId: ${REDDIT_CLIENT_ID:}
+    clientSecret: ${REDDIT_CLIENT_SECRET:}
   hackernews:
     top-stories-count: 30
   producthunt:
