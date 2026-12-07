@@ -1,7 +1,6 @@
 package com.aziz0519.aiagent.service;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -154,70 +153,6 @@ public class LlmAnalysisService {
             prompt.append("\n");
         }
         return prompt.toString();
-    }
-
-    private List<TrendTopic> parseTopics(final String rawResponse, final TrendAnalysis analysis) {
-      final List<TrendTopic> topics = new ArrayList<>();
-      try {
-        final JsonNode root = this.objectMapper.readTree(rawResponse);
-
-        final JsonNode contentArray = root.path("content");
-        if (!contentArray.isArray() || contentArray.isEmpty()) {
-          log.error("Unexpected OpenAI response structure: {}", rawResponse);
-          return topics;
-        }
-        String content = contentArray.get(0).path("text").asText("").strip();
-
-        if (content.startsWith("```")) {
-          content = content.replaceFirst("^```[a-zA-Z]*\\n","");
-          content = content.replaceFirst("^```$\\n","").strip();
-        }
-
-        final JsonNode trendsArray = this.objectMapper.readTree(content);
-        if (!trendsArray.isArray()) {
-          return topics;
-        }
-        for (final JsonNode node: trendsArray) {
-          try {
-            final Platform platform = parsePlatform(node.path("primaryPlatform").asText(""));
-            final List<String> relatedIds = new ArrayList<>();
-            final JsonNode relatedNode = node.path("relatedPostIds");
-            if (relatedNode.isArray()) {
-              for (final JsonNode id : relatedNode) {
-                relatedIds.add(id.asText());
-              }
-            }
-            final TrendTopic topic = TrendTopic.builder()
-                                      .topic(node.path("topic").asText(""))
-                                      .summary(node.path("summary").asText(""))
-                                      .reasoning(node.path("reasoning").asText(""))
-                                      .category(node.path("category").asText(""))
-                                      .mentionCount(node.path("mentionCount").asInt(0))
-                                      .trendScore(node.path("trendScore").asDouble(0.0))
-                                      .primaryPlatform(platform)
-                                      .samplePostsIds(String.join(",", relatedIds))
-                                      .analysis(analysis)
-                                      .build();
-            topics.add(topic);
-          } catch (final Exception e) {
-            log.error("Failed to parse trend topic: {}", node, e)
-
-          }
-        }
-      } catch (final Exception e) {
-
-          log.error("Failed to parse trend topic: {}", rawResponse, e)
-
-        }
-      return topics;
-    }
-    private Platform parsePlatform(final String primaryPlatform) {
-      try {
-        return Platform.valueOf(primaryPlatform.toUpperCase())
-      } catch (final Exception e) {
-        return null;
-
-      }
     }
 
 }
