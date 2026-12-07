@@ -40,3 +40,4 @@ build/
 /.metals/
 /.bloop/
 .opencode/
+/ai-research-agent/
